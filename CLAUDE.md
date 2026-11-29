@@ -26,6 +26,22 @@ openscad --autocenter --viewall --imgsize=900,600 --camera=0,0,0,235,0,25,0 -o s
 openscad --autocenter --viewall --imgsize=900,600 --camera=0,0,0,55,0,25,0  -o under.png   eurorack_clip.scad  # undersides: the reversed centre seat
 ```
 
+To check that a change didn't move a shape it shouldn't (e.g. the 8 HP bridge), render the old and new STLs, `import()` both into one `.scad`, render `difference(){a();b();} difference(){b();a();}`, and check the result's volume is near zero.
+
+## Checking the configurator
+
+Serve the repo (`python3 -m http.server 8000 --bind 127.0.0.1`) and screenshot it with headless Chrome. Settings go in the hash, e.g. `#clip=hook&hp=10`:
+
+```sh
+"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --window-size=1400,2000 \
+  --virtual-time-budget=6000 --screenshot=out.png "http://127.0.0.1:8000/configurator.html#hp=16"
+```
+
+- Add `--blink-settings=preferredColorScheme=1` for light mode; the default headless run renders dark.
+- The 3D tab only loads when it's clicked. To screenshot it, use a throwaway same-origin wrapper page that iframes `configurator.html` and clicks `#tab-3d` (and a `[data-pose]` button). Add `--use-angle=swiftshader --enable-unsafe-swiftshader` for WebGL. Delete the wrapper afterwards.
+- A first run with an empty browser cache can screenshot before the jsDelivr modules arrive, so retake it before assuming the 3D view is broken.
+- The in-page "Build and download STL" (openscad-wasm) has never been exercised. Only the equivalent command line has been verified.
+
 ## Design constraints that aren't obvious from the code
 
 - **Provenance:** the geometry is a port of `~/GitHub/ADDAC004` (a three.js reconstruction of ADDAC0040/0041 from photos). The 8 HP bridge still matches its approved, first-print-confirmed export to about 0.2 mm³ of symmetric difference. The 10/12 HP bridges (now with `wing_growth`) and the hook (now sized in HP, so its crown is 2.64 mm longer at 8 HP) deliberately differ from what was printed. Don't change the defaults without a reason. Don't use ADDAC's name or branding beyond the attribution already in the README and page.
