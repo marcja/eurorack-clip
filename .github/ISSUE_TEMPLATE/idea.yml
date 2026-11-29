@@ -1,0 +1,14 @@
+name: Idea or bug
+description: Suggest a feature, a new clip shape or mount style, or report something wrong in the model or configurator.
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you like, or what's wrong?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it matters
+      description: The case, modules or cables you're working with, or the steps to reproduce a bug.

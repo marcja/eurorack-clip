@@ -8,15 +8,25 @@ A single parametric OpenSCAD model (`eurorack_clip.scad`) for Eurorack patch-cab
 
 ## Commands
 
+Use the `openscad@snapshot` Homebrew cask, at the version pinned as `OPENSCAD_VERSION` in `.github/workflows/check.yml`. The 2021.01 stable release (`brew install openscad`) has no Manifold backend.
+
 ```sh
 # Validate / render one clip (assertions fail loudly on impossible combinations)
 openscad -D hp=8 -o /tmp/check.stl eurorack_clip.scad
 openscad -D 'clip="hook"' -o /tmp/check.stl eurorack_clip.scad
 
 # Regenerate the shipped STLs after any model change
+# (keep this list in sync with CLIPS in check.yml and the README table)
 for hp in 8 10 12 16; do openscad --backend=manifold -D hp=$hp -o stl/eurorack_clip_bridge_${hp}hp.stl eurorack_clip.scad; done
 openscad --backend=manifold -D 'clip="hook"' -o stl/eurorack_clip_hook_8hp.stl eurorack_clip.scad
+
+# Cut a release after the geometry changes (v* tags are immutable, so pick a new version)
+gh release create vX.Y.Z stl/eurorack_clip_*.stl --title vX.Y.Z --notes "..."
 ```
+
+CI (`.github/workflows/check.yml`) re-renders every shipped clip with a pinned OpenSCAD AppImage and compares geometry against `stl/` with `.github/scripts/compare_stl.py`, so a push with stale STLs goes red. It also checks that a 7 HP bridge is still rejected. When you upgrade OpenSCAD locally, bump `OPENSCAD_VERSION` and `OPENSCAD_SHA256` there to match (snapshots are at files.openscad.org/snapshots). If the shipped clips change, update `CLIPS` there and the README table too.
+
+Repo settings: `main` is protected by a ruleset (no deletion, no force-push, linear history; direct pushes are fine), only squash merges are allowed, and `v*` tags are immutable. Releases are tagged `vX.Y.Z` with the shipped STLs attached; cut a new one when the geometry changes. The GitHub social preview card is rendered from the real model by `.github/social/render.sh` (scene and tuned camera/lights in `scene.html`); re-run it when the clips' look changes, then upload `social-preview.png` by hand in Settings, since GitHub has no API for it. The repo's setup (settings, rulesets, labels, `.github/` layout) mirrors `marcja/eurorack-blank`; keep them in step.
 
 After geometry changes, render previews of the bridge (8 HP and 16 HP), the hook, and each `mount_style`, and look at them before delivering. The part is built on its side, so the `/openscad` skill's `multi-preview.sh` names don't match what you see. Render these directly:
 
@@ -55,5 +65,5 @@ Serve the repo (`python3 -m http.server 8000 --bind 127.0.0.1`) and screenshot i
 - **Asserts, not silent fixes:** ADDAC004 silently bumped HP, foot and width to satisfy constraints. Here they're asserts with messages that say the minimum. Keep it that way, and mirror any new one in the configurator's `geometry().errors`.
 - **PETG:** the README's print table is the retained first-print baseline (X2D, PETG Basic, SuperTack, 0.12 mm, six walls). Only the 2.8 mm recessed design has been printed. The 3.6 mm body, saddle and flat styles are untested.
 - **`configurator.html` mirrors the model.** Its `PARAMS` list and `geometry()` copy the parameters, defaults, path, bends, wing growth, sites, saddle opening rule and asserts. The drawings, the hero case view (which shows a bridge both ways, with true-size profiles) and the 3D tab all use that one `geometry()`. The 3D tab is a separate module script: three.js and three-bvh-csg from jsDelivr through an import map, loaded only when the tab opens. It extrudes `outline` and subtracts the bores and seats with CSG, and after an in-page OpenSCAD build it shows that exact STL until a setting changes. When you add or change a parameter, default or layout rule here, update the page in the same change.
-- **The configurator is live on GitHub Pages** at https://marcja.github.io/eurorack-clip/, served from `main` at the repo root. `index.html` only forwards to `configurator.html` and keeps the `#settings` hash. The page fetches `eurorack_clip.scad` by relative path, so keep it at the root. `.nojekyll` turns off Jekyll. The repo is `marcja/eurorack-clip`; `main` is protected (no force-push or deletion, linear history), so changes land as new commits or squash-merged PRs.
+- **The configurator is live on GitHub Pages** at https://marcja.github.io/eurorack-clip/, served from `main` at the repo root. `index.html` only forwards to `configurator.html` and keeps the `#settings` hash. The page fetches `eurorack_clip.scad` by relative path, so keep it at the root. `.nojekyll` turns off Jekyll. The repo is `marcja/eurorack-clip`.
 - Parameters use OpenSCAD Customizer comment syntax (`/* [Group] */`, `// [min:step:max]`); keep it when adding parameters, and put derived constants under `/* [Hidden] */`.
