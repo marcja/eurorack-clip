@@ -1,5 +1,7 @@
 # Eurorack Cable Clips
 
+[![Check model](https://github.com/marcja/eurorack-clip/actions/workflows/check.yml/badge.svg)](https://github.com/marcja/eurorack-clip/actions/workflows/check.yml)
+
 3D-printable clips that hold patch cables against your Eurorack panels. They screw down with the rail screws you already have, on top of a module's panel. A single parametric OpenSCAD file makes both kinds:
 
 - **Bridge:** a flat-topped arch that mounts two ways. On its ends, a screw goes through each foot and the cables run under the crown. Reversed, it sits crown-down on one screw through its middle and the cables run under both wings.
@@ -9,7 +11,7 @@ It's tuned for a Bambu Lab X2D printing Bambu PETG Basic, but any printer will d
 
 ## Just want to print one?
 
-Grab a ready-made file from [`stl/`](stl/):
+Download a ready-made file from the [latest release](https://github.com/marcja/eurorack-clip/releases/latest), or grab it from [`stl/`](stl/):
 
 | File | Clip |
 |---|---|
@@ -29,7 +31,7 @@ The easiest way is the **[online configurator](https://marcja.github.io/eurorack
 
 The same page is in the repo as [`configurator.html`](configurator.html). To build STLs from a local copy, serve the folder first (`python3 -m http.server`, then open `localhost:8000/configurator.html`).
 
-Otherwise, you need [OpenSCAD](https://openscad.org) (`brew install openscad`).
+Otherwise, you need a recent [OpenSCAD](https://openscad.org) development snapshot. On a Mac, run `brew install --cask openscad@snapshot`. On Windows or Linux, get a snapshot from the [downloads page](https://openscad.org/downloads.html#snapshots). The older 2021.01 release (what plain `brew install openscad` gives you) has no Manifold backend, so it's much slower, and the shipped files weren't made with it.
 
 **With the GUI:** open `eurorack_clip.scad` and use **Window → Customizer**. Set `clip` and `hp`, press F6 to render, then F7 to export the STL.
 
@@ -142,3 +144,7 @@ In Bambu Studio, start from **0.12 mm High Quality @BBL X2D** and the stock **Ba
 - **The 12 HP bridge** had a little spaghetti in its first few layers on the test print, then recovered and only needed cleaning up. The cause isn't known; watch the first layers on long bridges.
 - **Hole tops** come out a little rough, because they're bridged. They still take the screw.
 - **Check the fit first:** print one 8 HP bridge and try it on your case before printing a set.
+
+## Problems or ideas?
+
+[Open an issue](https://github.com/marcja/eurorack-clip/issues/new/choose). For a print or fit problem, check the [printing tips](#printing-tips) first, then include the clip and its size, your printer, plate and filament, and any slicer settings that differ from the table above. For a screw that won't reach, give the screw length, the panel thickness and your case. Photos help.

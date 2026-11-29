@@ -1,0 +1,39 @@
+name: Print or fit problem
+description: A clip printed badly, cracked, doesn't fit the screw holes, or the screw doesn't reach the rail.
+labels: [print]
+body:
+  - type: markdown
+    attributes:
+      value: Check the [printing tips](https://github.com/marcja/eurorack-clip#printing-tips) first. Keep the clip on its side as it comes, and check the wrong plate type isn't selected in the slicer. If the screw doesn't reach, see [Will the screw still reach?](https://github.com/marcja/eurorack-clip#will-the-screw-still-reach)
+  - type: input
+    id: clip
+    attributes:
+      label: Clip
+      description: Bridge or hook, HP, and which file or settings you used (a shipped STL, the configurator, or an `openscad -D ...` command).
+      placeholder: "12 HP bridge from the configurator, mount_style = saddle"
+    validations:
+      required: true
+  - type: input
+    id: printer
+    attributes:
+      label: Printer, plate and filament
+      placeholder: "Bambu X2D, Cool Plate SuperTack, Bambu PETG Basic"
+    validations:
+      required: true
+  - type: textarea
+    id: slicer
+    attributes:
+      label: Slicer settings that differ from the printing tips
+      description: Layer height, walls, orientation, brim, and so on.
+  - type: input
+    id: case
+    attributes:
+      label: Case, screws and panel
+      description: Case brand and model, the rail screws (length, head), and how thick the module panel is, if it's a fit or reach problem.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you expected, what you got, and photos if you can.
+    validations:
+      required: true
