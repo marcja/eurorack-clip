@@ -44,6 +44,8 @@
   --sheet: #DCDFDA;
   --line: rgba(31, 36, 39, .16);
   --code-bg: #C6CAC4;
+  --model: #4A5257;
+  --steel: #A7ADB0;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -69,6 +71,8 @@
     --sheet: #22272A;
     --line: rgba(228, 230, 226, .14);
     --code-bg: #2C3236;
+    --model: #8E989C;
+    --steel: #C9CED0;
     color-scheme: dark;
   }
 }
@@ -79,6 +83,7 @@
   --module: #8D928F; --module-ink: #23272A; --signal: #F2BC2E; --signal-ink: #F2BC2E;
   --cable-a: #E8774F; --cable-b: #6AA3D6;
   --error: #F07A62; --sheet: #22272A; --line: rgba(228, 230, 226, .14); --code-bg: #2C3236;
+  --model: #8E989C; --steel: #C9CED0;
   color-scheme: dark;
 }
 
@@ -145,7 +150,6 @@ code, kbd, pre { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-si
 .hp-mm strong { color: var(--ink); font-weight: 600; }
 .hp-controls { display: flex; gap: 10px; align-items: center; }
 .hp-controls input[type=range] { flex: 1; }
-.hp-dial.hook .hp-controls { visibility: hidden; }
 .step {
   width: 44px; height: 44px; border-radius: 50%;
   border: 1.5px solid var(--ink); background: transparent; color: var(--ink);
@@ -154,7 +158,7 @@ code, kbd, pre { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-si
 .step:hover { background: var(--ink); color: var(--alu); }
 .step:disabled { opacity: .3; cursor: default; background: transparent; color: var(--ink); }
 
-.case-row { margin-top: 36px; }
+.case-row { margin-top: 28px; }
 .case-row svg { display: block; width: 100%; height: auto; }
 .case-caption { margin: 10px 0 0; color: var(--ink-faint); font-size: 14px; }
 
@@ -192,6 +196,20 @@ code, kbd, pre { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-si
 .view figcaption { font-size: 14px; color: var(--ink-faint); text-align: center; margin-top: 4px; }
 .view figcaption b { color: var(--ink-soft); font-weight: 600; }
 .sheet-note { margin: 12px 0 0; font-size: 14px; color: var(--ink-faint); }
+.sheet-tabs { display: flex; gap: 6px; padding-top: 14px; }
+.sheet-tabs button, .v3d-bar button {
+  padding: 6px 12px; border: 1px solid var(--rail); border-radius: 3px; cursor: pointer;
+  background: transparent; color: var(--ink); font: 500 15px "Barlow", sans-serif;
+}
+.sheet-tabs button[aria-selected="true"], .v3d-bar button[aria-pressed="true"] { background: var(--ink); color: var(--alu); border-color: var(--ink); }
+.v3d { padding-top: 16px; }
+.v3d-stage { position: relative; width: 100%; height: min(56vh, 460px); min-height: 260px; border-radius: 3px; background: var(--alu-hi); overflow: hidden; }
+.v3d-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.v3d-stage canvas:active { cursor: grabbing; }
+.v3d-msg { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--ink-soft); font-size: 15px; pointer-events: none; }
+.v3d-msg[hidden] { display: none; }
+.v3d-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; }
+.v3d-bar .spacer { flex: 1; }
 
 /* drawing styles */
 .d-plate { fill: var(--pla); }
@@ -367,7 +385,7 @@ footer { padding: 20px 0 32px; border-top: 1px solid var(--line); color: var(--i
     <div class="hero-grid">
       <div>
         <h1 id="hero-title">Keep your cables in line.</h1>
-        <p class="lede">This page builds a 3D-printable clip that holds patch cables against your Eurorack panels. It mounts on the rail screws you already have. Choose a bridge or a hook, set the span, check the drawing, then export the STL for your slicer.</p>
+        <p class="lede">This page builds a 3D-printable clip that holds patch cables against your Eurorack panels. It mounts on the rail screws you already have. Choose a reversible bridge or hook, set the span, check the drawing, then export the STL for your slicer.</p>
       </div>
       <div class="hp-dial" id="hp-dial">
         <div class="clip-pick" role="group" aria-label="Clip type">
@@ -376,19 +394,19 @@ footer { padding: 20px 0 32px; border-top: 1px solid var(--line); color: var(--i
         </div>
         <div class="hp-readout" aria-live="polite">
           <span class="hp-big" id="hp-big">8</span>
-          <span class="hp-unit" id="hp-unit">HP</span>
+          <span class="hp-unit">HP</span>
           <span class="hp-mm" id="hp-mm"></span>
         </div>
         <div class="hp-controls">
           <button class="step" type="button" id="hp-dec" aria-label="One HP shorter">−</button>
-          <label class="visually-hidden" for="hp-range">Bridge span in HP</label>
-          <input type="range" id="hp-range" min="8" max="24" step="1">
+          <label class="visually-hidden" for="hp-range">Span in HP</label>
+          <input type="range" id="hp-range" min="6" max="16" step="1">
           <button class="step" type="button" id="hp-inc" aria-label="One HP longer">+</button>
         </div>
       </div>
     </div>
     <div class="case-row">
-      <svg id="case-svg" role="img" aria-label="Your clip shown on the bottom rail of a case, between modules, with cables held under it"></svg>
+      <svg id="case-svg" role="img" aria-label="Your clip on the bottom rail of a case, holding cables, with its profile drawn below"></svg>
       <p class="case-caption" id="case-caption"></p>
     </div>
   </section>
@@ -401,11 +419,28 @@ footer { padding: 20px 0 32px; border-top: 1px solid var(--line); color: var(--i
     <div class="bench-grid">
       <div class="sheet" id="sheet">
         <div class="sheet-status" id="status" aria-live="polite"></div>
+        <div class="sheet-tabs" role="tablist" aria-label="Preview">
+          <button type="button" role="tab" id="tab-draw" aria-selected="true" aria-controls="pane-draw">Drawings</button>
+          <button type="button" role="tab" id="tab-3d" aria-selected="false" aria-controls="pane-3d">3D</button>
+        </div>
+        <div id="pane-draw" role="tabpanel" aria-labelledby="tab-draw">
         <div class="views" id="views">
           <figure class="view"><svg id="v-profile" role="img" aria-label="Side profile of the clip"></svg><figcaption><b>Profile</b>, as it lies on the bed and on the panel</figcaption></figure>
           <figure class="view"><svg id="v-top" role="img" aria-label="The clip seen from above"></svg><figcaption><b>Top</b>, as seen in the case</figcaption></figure>
         </div>
         <p class="sheet-note">Both views share one scale, in millimetres. Dashed lines are hidden edges: bores, seats under a rim, and the seat on the far side. The drawing follows the model's layout rules; OpenSCAD makes the final shape.</p>
+        </div>
+        <div id="pane-3d" class="v3d" role="tabpanel" aria-labelledby="tab-3d" hidden>
+          <div class="v3d-stage" id="v3d"><div class="v3d-msg" id="v3d-msg">Loading the 3D view…</div></div>
+          <div class="v3d-bar" role="group" aria-label="How the clip is shown">
+            <button type="button" data-pose="ends" aria-pressed="true">On its ends</button>
+            <button type="button" data-pose="centre" aria-pressed="false">On its centre</button>
+            <button type="button" data-pose="print" aria-pressed="false">As printed</button>
+            <span class="spacer"></span>
+            <button type="button" id="v3d-fit">Reset view</button>
+          </div>
+          <p class="sheet-note" id="v3d-note">Drag to turn it, scroll or pinch to zoom, right-drag to pan. This is a live preview built in your browser from the same rules; OpenSCAD makes the final shape.</p>
+        </div>
       </div>
       <form class="controls" id="controls" autocomplete="off" onsubmit="return false"></form>
     </div>
@@ -502,11 +537,11 @@ const PARAMS = [
   { group: "Clip", intro: "Which clip, and for the bridge, how far apart its feet are." },
   { key: "clip", type: "enum", def: "bridge", label: "Clip", hl: "clip", options: ["bridge", "hook"],
     optHelp: {
-      bridge: "A flat-topped arch on two rail screws. Cables run under the crown. A third hole in the crown lets you mount it upside down.",
+      bridge: "A flat-topped arch that mounts two ways: on its ends, with a screw through each foot and cables under the crown; or reversed, on one screw through the middle of the crown, with cables under both wings.",
       hook: "One rail screw, a crown and a tip that slopes back down. Cables slide in under the tip."
     } },
-  { key: "hp", type: "int", min: 8, max: 24, step: 1, def: 8, unit: "HP", label: "Span", hl: "span", when: isBridge,
-    help: "The distance between the two outer holes, in HP (5.08 mm each). Pick two module screws this far apart. You can also set it with the big dial at the top." },
+  { key: "hp", type: "int", min: 6, max: 16, step: 1, def: 8, unit: "HP", label: "Span", hl: "span",
+    help: "Bridge: the distance between the two outer holes, in HP (5.08 mm each), so pick two module screws this far apart. Hook: how far its tip end reaches from the screw. You can also set it with the big dial at the top." },
 
   { group: "Body", intro: "The bent strip itself. It stays thick where it bends and gets thin only under each screw." },
   { key: "thickness", type: "num", min: 1.2, max: 4, step: 0.1, def: 2.8, unit: "mm", label: "Thickness", hl: "body",
@@ -520,11 +555,11 @@ const PARAMS = [
 
   { group: "Shape", intro: "Lengths of the straight parts, measured horizontally." },
   { key: "foot", type: "num", min: 6, max: 20, step: 0.5, def: 10, unit: "mm", label: "Foot", hl: "shape",
-    help: "Length of each flat foot. The screw sits in the middle of it." },
+    help: "Length of each flat foot at 8 HP. The screw sits half this far from the end." },
   { key: "slope", type: "num", min: 3, max: 15, step: 0.5, def: 7, unit: "mm", label: "Ramp", hl: "shape",
     help: "Horizontal run of each ramp between foot and crown. Shorter makes it steeper." },
-  { key: "hook_crown", type: "num", min: 6, max: 30, step: 0.5, def: 14, unit: "mm", label: "Hook crown", hl: "hook", when: isHook,
-    help: "Length of the hook's flat top." },
+  { key: "wing_growth", type: "num", min: 0, max: 1, step: 0.05, def: 0.5, unit: "×", label: "Wing growth", hl: "shape", when: isBridge,
+    help: "Above 8 HP, the share of the extra length that goes into longer feet rather than a longer crown. The feet are the wings when the bridge is mounted on its centre, so this keeps a reversed bridge useful as it gets wider. 0 puts it all into the crown." },
   { key: "hook_tip", type: "num", min: 4, max: 25, step: 0.5, def: 12, unit: "mm", label: "Hook tip", hl: "hook", when: isHook,
     help: "Horizontal run of the tip that slopes back down toward the panel." },
   { key: "hook_gap", type: "num", min: 0, max: 15, step: 0.5, def: 3, unit: "mm", label: "Tip gap", hl: "hook", when: isHook,
@@ -558,7 +593,7 @@ const PARAMS = [
 
   { group: "Printer", intro: "Used only to check that the clip fits." },
   { key: "bed_x", type: "num", min: 100, max: 400, step: 0.5, def: 256, unit: "mm", label: "Bed width", hl: "", noRange: true,
-    help: "256 mm for the X2D. Even a 24 HP bridge is only about 132 mm long." },
+    help: "256 mm for the X2D. Even a 16 HP bridge is only about 91 mm long." },
   { key: "bed_y", type: "num", min: 100, max: 400, step: 0.5, def: 256, unit: "mm", label: "Bed depth", hl: "", noRange: true,
     help: "The clip can lie in either direction, so the larger of the two counts." },
 ];
@@ -568,6 +603,7 @@ const DEFAULTS = Object.fromEntries(P_LIST.map(p => [p.key, p.def]));
 
 // Constants from the [Hidden] section of the .scad.
 const HP_MM = 5.08, FILLET_CAP = 0.38, ARC_STEPS = 16, SEAT_FLARE_MAX = 0.4, SADDLE_MIN_LIP = 1;
+const BASE_HP = 8, HOOK_MIN_CROWN = 4;
 // Doepfer A-100 panel constants, used only by the case drawing.
 const PANEL_H = 128.5, HOLE_EDGE_Y = 3.0, HOLE_EDGE_X = 7.5;
 
@@ -590,18 +626,24 @@ function geometry(p) {
   const bridge = isBridge(p);
   const t = p.thickness;
   const span = p.hp * HP_MM;
-  const L = bridge ? span + p.foot : p.foot + p.slope + p.hook_crown + p.hook_tip;
   const H = p.height + t;
   const mounting = mounts(p);
   const land = mounting ? Math.min(p.land_thickness, t) : t;
-  const minSpan = p.foot + 2 * p.slope +
-    (mounting ? Math.max(p.seat_diameter + 2 * p.saddle_shoulder + 2, p.foot + 2) : p.hole_diameter + 5);
-  const minHp = Math.ceil(minSpan / HP_MM - 1e-9);
+  const inset = p.foot / 2;                    // screw centre from the clip's end
+  // Above BASE_HP a bridge's extra length is shared: wing_growth into the feet.
+  const footAt = h => bridge ? p.foot + Math.max(0, h - BASE_HP) * HP_MM * p.wing_growth / 2 : p.foot;
+  const lenAt = h => bridge ? h * HP_MM + p.foot : inset + h * HP_MM;
+  const crownAt = h => bridge ? lenAt(h) - 2 * footAt(h) - 2 * p.slope : lenAt(h) - p.foot - p.slope - p.hook_tip;
+  const footLen = footAt(p.hp), L = lenAt(p.hp), crown = crownAt(p.hp);
+  const crownMin = !bridge ? HOOK_MIN_CROWN
+    : mounting ? Math.max(p.seat_diameter + 2 * p.saddle_shoulder + 2, p.foot + 2) : p.hole_diameter + 5;
+  let minHp = 1;
+  while (minHp < 60 && crownAt(minHp) < crownMin - 1e-9) minHp++;
 
   // Centreline corners, raised by t/2 (feet underside at y = 0).
   const raw = bridge
-    ? [[0, 0], [p.foot, 0], [p.foot + p.slope, p.height], [L - p.foot - p.slope, p.height], [L - p.foot, 0], [L, 0]]
-    : [[0, 0], [p.foot, 0], [p.foot + p.slope, p.height], [p.foot + p.slope + p.hook_crown, p.height], [L, p.hook_gap]];
+    ? [[0, 0], [footLen, 0], [footLen + p.slope, p.height], [L - footLen - p.slope, p.height], [L - footLen, 0], [L, 0]]
+    : [[0, 0], [p.foot, 0], [p.foot + p.slope, p.height], [p.foot + p.slope + crown, p.height], [L, p.hook_gap]];
   const corners = raw.map(v => [v[0], v[1] + t / 2]);
 
   // Bends as arcs: centreline radius bend_radius + t/2, capped per segment.
@@ -636,14 +678,14 @@ function geometry(p) {
 
   // Screw sites: { x, rev }. rev = the bridge's centre site, seated from below.
   const sites = bridge
-    ? [{ x: L / 2 - span / 2, rev: false }, ...(p.center_hole ? [{ x: L / 2, rev: true }] : []), { x: L / 2 + span / 2, rev: false }]
-    : [{ x: p.foot / 2, rev: false }];
+    ? [{ x: inset, rev: false }, ...(p.center_hole ? [{ x: L / 2, rev: true }] : []), { x: L - inset, rev: false }]
+    : [{ x: inset, rev: false }];
   const flare = Math.min(SEAT_FLARE_MAX, (t - land) * 0.4, Math.max(0, (p.width - p.seat_diameter - 1.6) / 2));
   const saddleReach = p.seat_diameter / 2 + p.saddle_shoulder + SADDLE_MIN_LIP;
   for (const s of sites) { s.openL = s.x < saddleReach; s.openR = L - s.x < saddleReach; }
 
   const errors = [];
-  if (bridge && p.hp < minHp) errors.push(`${p.hp} HP leaves no room on the crown; with these settings the minimum is ${minHp} HP.`);
+  if (p.hp < minHp) errors.push(`${p.hp} HP leaves no room on the crown; with these settings the minimum is ${minHp} HP.`);
   if (mounting && p.land_thickness > t) errors.push(`The land (${fmt(p.land_thickness)} mm) can't be thicker than the body (${fmt(t)} mm).`);
   if (mounting && p.foot < p.seat_diameter + 2) errors.push(`The foot must be at least the seat diameter + 2 = ${fmt(p.seat_diameter + 2)} mm.`);
   if (mounting && p.width < p.seat_diameter + 2.4) errors.push(`The strip must be at least the seat diameter + 2.4 = ${fmt(p.seat_diameter + 2.4)} mm wide.`);
@@ -653,7 +695,7 @@ function geometry(p) {
   if (!(minInside > 0)) errors.push("The segments are too short for this thickness: the inside of a bend would fold over.");
 
   const reach = p.screw_reach - land - p.panel_thickness - p.rail_recess;
-  return { bridge, t, span, L, H, mounting, land, minHp, corners, path, outline, outlineLen, bendTangents,
+  return { bridge, t, span, L, H, mounting, land, minHp, footLen, crown, inset, corners, path, outline, outlineLen, bendTangents,
            sites, flare, reach, errors };
 }
 
@@ -733,20 +775,20 @@ function profileSVG(p, g) {
   const topY = -PAD.t + 3, shapeY = -PAD.t + 7.5;
   dims.push(dimH(0, g.outlineLen, topY, `${fmt(g.outlineLen)} mm`, "always"));
   dims.push(dimV(-5, 0, H, `${fmt(H)}`, "always"));
-  dims.push(dimH(0, p.foot, shapeY, fmt(p.foot), "dim-shape", 0, H - t));
-  dims.push(dimH(p.foot, p.foot + p.slope, shapeY, fmt(p.slope), "dim-shape", 0, H - t));
+  dims.push(dimH(0, g.footLen, shapeY, fmt(g.footLen), "dim-shape", 0, H - t));
+  dims.push(dimH(g.footLen, g.footLen + p.slope, shapeY, fmt(p.slope), "dim-shape", 0, H - t));
+  const xs = [g.sites[0].x, g.bridge ? g.sites[g.sites.length - 1].x : g.L];
+  dims.push(dimH(xs[0], xs[1], H + 3.5, `${p.hp} HP · ${fmt(g.span)} mm`, "dim-span always", 0, H));
   if (g.bridge) {
-    const xs = [g.sites[0].x, g.sites[g.sites.length - 1].x];
-    dims.push(dimH(xs[0], xs[1], H + 3.5, `${p.hp} HP · ${fmt(g.span)} mm`, "dim-span always", 0, H));
     dims.push(dimV(g.L / 2 + 6, H - p.height, H, fmt(p.height), "dim-height", 1));
     dims.push(dimV(g.L / 2 - 5, 0, t, fmt(t, 1), "dim-body"));
   } else {
-    const c0 = p.foot + p.slope, c1 = c0 + p.hook_crown;
+    const c0 = p.foot + p.slope, c1 = c0 + g.crown;
     dims.push(dimV((c0 + c1) / 2 + 2, H - p.height, H, fmt(p.height), "dim-height", 1));
     dims.push(dimV((c0 + c1) / 2 - 3, 0, t, fmt(t, 1), "dim-body"));
     dims.push(dimV(g.L + 3, H - p.hook_gap, H, fmt(p.hook_gap), "dim-hook", 1));
-    dims.push(dimH(c0, c1, H + 3.5, fmt(p.hook_crown), "dim-hook", 0, H - p.height));
-    dims.push(dimH(c1, g.L, H + 3.5, fmt(p.hook_tip), "dim-hook", 0, H - p.hook_gap));
+    dims.push(dimH(c0, c1, -PAD.t + 7.5, fmt(g.crown), "dim-hook"));
+    dims.push(dimH(c1, g.L, -PAD.t + 7.5, fmt(p.hook_tip), "dim-hook", 0, H - p.hook_gap - t));
   }
   const s0 = g.sites[0];
   if (g.mounting) dims.push(dimV(s0.x + p.seat_diameter / 2 + 2.2, H - g.land, H, fmt(g.land, 1), "dim-seat", 1));
@@ -827,8 +869,8 @@ function renderStatus(g) {
   const bits = [];
   if (g.errors.length) bits.push(`<span class="warn">${esc(g.errors[0])}</span>`);
   bits.push(g.bridge
-    ? `<span><b>Bridge, ${p.hp} HP</b>: outer holes ${fmt(g.span)} mm apart</span>`
-    : `<span><b>Hook</b>, one screw</span>`);
+    ? `<span><b>Bridge, ${p.hp} HP</b>: outer holes ${fmt(g.span)} mm apart, ${fmt(g.footLen)} mm feet</span>`
+    : `<span><b>Hook, ${p.hp} HP</b>: tip end ${fmt(g.span)} mm from the screw</span>`);
   bits.push(`<span><b>${fmt(g.outlineLen)} × ${fmt(g.H)} × ${fmt(p.width, 1)} mm</b></span>`);
   bits.push(g.mounting
     ? `<span>${cap(p.mount_style)} seats, <b>${fmt(g.land, 1)} mm</b> under the washer</span>`
@@ -841,9 +883,13 @@ function renderStatus(g) {
 }
 
 // ---------------------------------------------------------------- case row
-// A stretch of case at true size, with the clip on the bottom rail. The
-// bridge's feet replace the rail screws of two modules `hp` HP apart.
-const ROW_HP = 42;
+// The lower part of a stretch of case at true size, with the clip on the
+// bottom rail and its profile drawn underneath. A bridge is shown both ways:
+// on its ends (feet on the rail screws of two modules hp HP apart, cables
+// under the crown) and reversed on its centre (one screw, cables under the
+// wings).
+const ROW_HP = 52;
+const CROP_Y = 84;                               // panels are cut off above this
 const NEIGHBOURS = [10, 4, 14, 8, 6, 12, 2, 16, 8, 4, 20, 6];
 function fillSide(total, offset) {
   const out = []; let left = total, i = offset;
@@ -853,7 +899,6 @@ function fillSide(total, offset) {
 function moduleSVG(x, hpN, seed, skipScrewAt = []) {
   const w = hpN * HP_MM - 0.3;
   const parts = [`<rect x="${fmt(x, 3)}" y="0" width="${fmt(w, 3)}" height="${PANEL_H}" fill="var(--module)"/>`];
-  parts.push(`<line x1="${fmt(x + 2, 3)}" y1="12" x2="${fmt(x + w - 2, 3)}" y2="12" stroke="var(--module-ink)" stroke-width=".4" opacity=".6"/>`);
   const cols = Math.max(1, Math.floor(hpN / 4));
   const cw = w / cols;
   const jacks = [];
@@ -861,89 +906,137 @@ function moduleSVG(x, hpN, seed, skipScrewAt = []) {
     const cx = x + cw * (c + 0.5);
     const big = hpN >= 6 && (seed + c) % 3 !== 0;
     const r = big ? Math.min(cw * 0.34, 7) : Math.min(cw * 0.26, 4.2);
-    let y = 30 + ((seed * 7 + c * 11) % 9);
-    parts.push(`<circle cx="${fmt(cx, 3)}" cy="${fmt(y, 3)}" r="${fmt(r, 3)}" fill="var(--module-ink)"/>`);
-    parts.push(`<line x1="${fmt(cx, 3)}" y1="${fmt(y - r * 0.85, 3)}" x2="${fmt(cx, 3)}" y2="${fmt(y - r * 0.35, 3)}" stroke="var(--module)" stroke-width=".7"/>`);
-    y += r + 12;
+    const y = 30 + ((seed * 7 + c * 11) % 9) + r + 12;
     const r2 = Math.min(cw * 0.22, 4);
     parts.push(`<circle cx="${fmt(cx, 3)}" cy="${fmt(y, 3)}" r="${fmt(r2, 3)}" fill="var(--module-ink)"/>`);
     for (const jy of [96, 110]) {
       parts.push(`<circle cx="${fmt(cx, 3)}" cy="${jy}" r="2.6" fill="none" stroke="var(--module-ink)" stroke-width="1.1"/><circle cx="${fmt(cx, 3)}" cy="${jy}" r="1.1" fill="var(--module-ink)"/>`);
+      jacks.push([cx, jy]);
     }
-    jacks.push([cx, 110]);
   }
   parts.push(screwsSVG(x, w, hpN, "var(--rail-deep)", skipScrewAt));
-  return { svg: parts.join(""), w, jacks };
+  return { svg: parts.join(""), jacks };
+}
+function screwHead(x, y, fill) {
+  return `<circle cx="${fmt(x, 3)}" cy="${fmt(y, 3)}" r="2.6" fill="${fill}"/><path d="M${fmt(x - 1.4, 3)} ${fmt(y, 3)}h2.8M${fmt(x, 3)} ${fmt(y - 1.4, 3)}v2.8" stroke="var(--alu)" stroke-width=".5" opacity=".7"/>`;
 }
 function screwsSVG(x, w, hpN, fill, skip = []) {
   const xs = w < 15 ? [w / 2] : hpN >= 10 ? [HOLE_EDGE_X, HOLE_EDGE_X + (hpN - 3) * HP_MM] : [HOLE_EDGE_X];
-  return xs.flatMap(sx => [HOLE_EDGE_Y, PANEL_H - HOLE_EDGE_Y].map(sy => {
-    if (skip.some(([kx, ky]) => Math.abs(kx - (x + sx)) < 0.01 && ky === sy)) return "";
-    return `<circle cx="${fmt(x + sx, 3)}" cy="${sy}" r="2.6" fill="${fill}"/><path d="M${fmt(x + sx - 1.4, 3)} ${sy}h2.8M${fmt(x + sx, 3)} ${sy - 1.4}v2.8" stroke="var(--alu)" stroke-width=".5" opacity=".7"/>`;
-  })).join("");
+  return xs.flatMap(sx => [HOLE_EDGE_Y, PANEL_H - HOLE_EDGE_Y].map(sy =>
+    skip.some(kx => Math.abs(kx - (x + sx)) < 0.01 && sy > PANEL_H / 2) ? "" : screwHead(x + sx, sy, fill))).join("");
 }
+
+// One clip on the rail: plan view at the screw line, plus its profile below.
+// mode: "ends" | "centre" | "hook". x0 = where the clip starts.
+function clipOnRail(p, g, x0, mode, label) {
+  const sy = PANEL_H - HOLE_EDGE_Y, W = p.width, H = g.H;
+  const screwed = s => mode === "centre" ? s.rev : !s.rev;
+  let plan = `<g transform="translate(${fmt(x0, 3)} ${fmt(sy - W / 2, 3)})">` +
+    `<rect width="${fmt(g.L, 3)}" height="${fmt(W, 3)}" fill="var(--pla)" rx=".4"/>` +
+    g.bendTangents.map(bx => `<line x1="${fmt(bx, 3)}" x2="${fmt(bx, 3)}" y1="0" y2="${fmt(W, 3)}" stroke="var(--pla-edge)" stroke-width=".4"/>`).join("");
+  for (const s of g.sites) {
+    plan += screwed(s) ? screwHead(s.x, W / 2, "var(--rail)")
+      : `<circle cx="${fmt(s.x, 3)}" cy="${fmt(W / 2, 3)}" r="${fmt(p.hole_diameter / 2, 3)}" fill="var(--module)"/>`;
+  }
+  plan += `</g>`;
+  // Profile: the panel line, the clip (flipped when reversed) and screw heads.
+  const base = PANEL_H + 9 + 7 + H;              // panel face in the profile strip
+  const yOf = y => base - (mode === "centre" ? H - y : y);
+  let prof = `<line x1="${fmt(x0 - 5, 3)}" x2="${fmt(x0 + g.L + 5, 3)}" y1="${fmt(base, 3)}" y2="${fmt(base, 3)}" stroke="var(--rail-deep)" stroke-width="1.2"/>` +
+    `<polygon fill="var(--pla)" points="${g.outline.map(q => `${fmt(x0 + q[0], 3)},${fmt(yOf(q[1]), 3)}`).join(" ")}"/>`;
+  for (const s of g.sites.filter(screwed)) {
+    const top = base - g.land;                   // the washer sits on the land
+    prof += `<rect x="${fmt(x0 + s.x - 2.5, 3)}" y="${fmt(top - 2.2, 3)}" width="5" height="2.2" rx=".5" fill="var(--rail)"/>`;
+  }
+  prof += `<text x="${fmt(x0 + g.L / 2, 3)}" y="${fmt(base + 7, 3)}" text-anchor="middle" style="font: 600 6px 'Barlow Condensed', sans-serif" fill="var(--ink)">${esc(label)}</text>`;
+  return { plan, prof, screws: g.sites.filter(screwed).map(s => x0 + s.x) };
+}
+
+// Cables from jacks, bundled out under the clip at exitX.
+function cablesSVG(jacks, exits) {
+  const sy = PANEL_H - HOLE_EDGE_Y;
+  return jacks.map((j, i) => {
+    const ex = exits[i];
+    return `<path d="M${fmt(j[0], 3)} ${j[1]} C${fmt(j[0], 3)} ${j[1] + 9} ${fmt(ex, 3)} ${sy - 10} ${fmt(ex, 3)} ${PANEL_H + 6}" fill="none" stroke="var(${i % 2 ? "--cable-b" : "--cable-a"})" stroke-width="2.4" stroke-linecap="round"/>`;
+  }).join("");
+}
+
 function renderCase() {
   const p = state, g = geometry(p);
-  const sy = PANEL_H - HOLE_EDGE_Y;              // bottom rail screw line
-  // Modules: [left fill] A (4 HP) [fill] B (6 HP, bridge only) [right fill]
-  const A = 4;
-  const inner = g.bridge ? p.hp + 6 : A + 12;
-  const leftN = Math.max(0, Math.floor((ROW_HP - inner) / 2));
-  const mods = [...fillSide(leftN, 0).map(n => ({ n })), { n: A, a: true },
-                ...(g.bridge ? [...fillSide(p.hp - A, 3).map(n => ({ n })), { n: 6, b: true }] : fillSide(12, 3).map(n => ({ n })))];
-  const used = mods.reduce((s, m) => s + m.n, 0);
-  mods.push(...fillSide(Math.max(0, ROW_HP - used), 5).map(n => ({ n })));
-  let x = 0, seed = 1, ax = 0;
-  for (const m of mods) { m.x = x; if (m.a) ax = x + HOLE_EDGE_X; x += m.n * HP_MM; }
-  const total = x;
-  // The clip's first hole sits on module A's bottom screw.
-  const cx0 = ax - g.sites[0].x;
-  const clipScrews = g.sites.filter(s => !s.rev).map(s => [cx0 + s.x, sy]);
-  const parts = [], jacksUnder = [];
-  for (const m of mods) {
-    const mod = moduleSVG(m.x, m.n, seed++, clipScrews);
-    parts.push(mod.svg);
-    for (const j of mod.jacks) if (j[0] > cx0 + (g.bridge ? g.sites[0].x : p.foot) && j[0] < cx0 + (g.bridge ? g.sites[g.sites.length - 1].x : g.L)) jacksUnder.push(j);
+  const A = 4;                                   // module whose screw takes the first foot
+  // Module runs: [lead] A [fill] B (bridge) [gap] C (reversed bridge) [tail]
+  const seq = [{ n: A, tag: "A" }];
+  let afterA;
+  if (g.bridge) {
+    seq.push(...fillSide(p.hp - A, 3).map(n => ({ n })), { n: 6, tag: "B" });
+    // C's screw takes the reversed bridge's centre; keep it clear of the first.
+    const gap = Math.ceil((g.inset + g.L / 2 + 8) / HP_MM);
+    seq.push(...fillSide(Math.max(0, gap - 6), 7).map(n => ({ n })), { n: 8, tag: "C" });
+    afterA = Math.ceil((HOLE_EDGE_X + g.L / 2 + 8) / HP_MM) - 8;
+  } else {
+    afterA = Math.ceil((g.L - g.inset + 10) / HP_MM) - A + 1;
   }
-  // Cables: from jacks above, down and out under the clip.
-  // Gather them toward the middle of the clip's cable opening.
-  const mid = cx0 + (g.bridge ? g.L / 2 : p.foot + p.slope + (p.hook_crown + p.hook_tip) / 2);
-  const ys = [96, 110];
-  const cables = jacksUnder.flatMap(j => ys.map(y => [j[0], y])).slice(0, 6).map((j, i, all) => {
-    const exitX = mid + (i - (all.length - 1) / 2) * 2.8;
-    return `<path d="M${fmt(j[0], 3)} ${j[1]} C${fmt(j[0], 3)} ${j[1] + 10} ${fmt(exitX, 3)} ${sy - 12} ${fmt(exitX, 3)} ${PANEL_H + 13}" fill="none" stroke="var(${i % 2 ? "--cable-b" : "--cable-a"})" stroke-width="2.4" stroke-linecap="round"/>`;
+  seq.push(...fillSide(Math.max(0, afterA), 5).map(n => ({ n })));
+  const used = seq.reduce((a, m) => a + m.n, 0);
+  const row = Math.max(ROW_HP, used + 4);
+  const lead = Math.floor((row - used) / 2);
+  const mods = [...fillSide(lead, 9).map(n => ({ n })), ...seq];
+  mods.push(...fillSide(row - mods.reduce((a, m) => a + m.n, 0), 2).map(n => ({ n })));
+  let x = 0;
+  for (const m of mods) { m.x = x; x += m.n * HP_MM; }
+  const total = x;
+  const at = tag => mods.find(m => m.tag === tag).x + HOLE_EDGE_X;
+
+  const clips = [], cableGroups = [];
+  if (g.bridge) {
+    const ends = clipOnRail(p, g, at("A") - g.inset, "ends", "on its ends");
+    const cx = at("C");
+    const centre = clipOnRail(p, g, cx - g.L / 2, "centre", "reversed, on its centre");
+    clips.push(ends, centre);
+    const x0 = at("A") - g.inset;
+    cableGroups.push({ range: [x0 + g.footLen + p.slope, x0 + g.L - g.footLen - p.slope], exit: x0 + g.L / 2 });
+    const c0 = cx - g.L / 2, wing = g.footLen + p.slope / 2;
+    cableGroups.push({ range: [c0, c0 + wing + 4], exit: c0 + wing / 2 + 2 });
+    cableGroups.push({ range: [cx + g.L / 2 - wing - 4, cx + g.L / 2], exit: cx + g.L / 2 - wing / 2 - 2 });
+  } else {
+    const x0 = at("A") - g.inset;
+    clips.push(clipOnRail(p, g, x0, "hook", "hook"));
+    const c0 = x0 + p.foot + p.slope;
+    cableGroups.push({ range: [c0, x0 + g.L], exit: c0 + (g.crown + p.hook_tip) * 0.55 });
+  }
+  const skip = clips.flatMap(c => c.screws);
+  const parts = [];
+  const jacks = [];
+  let seed = 1;
+  for (const m of mods) { const mod = moduleSVG(m.x, m.n, seed++, skip); parts.push(mod.svg); jacks.push(...mod.jacks); }
+  const cables = cableGroups.map(cg => {
+    const js = jacks.filter(j => j[0] > cg.range[0] && j[0] < cg.range[1]).slice(0, 4);
+    return cablesSVG(js, js.map((_, i) => cg.exit + (i - (js.length - 1) / 2) * 2.7));
   });
-  // The clip, seen from above, on the screw line.
-  const W = p.width;
-  const clip = `<g transform="translate(${fmt(cx0, 3)} ${fmt(sy - W / 2, 3)})">` +
-    `<rect x="0" y="0" width="${fmt(g.L, 3)}" height="${fmt(W, 3)}" fill="var(--pla)" rx=".4"/>` +
-    g.sites.map(s => `<circle cx="${fmt(s.x, 3)}" cy="${fmt(W / 2, 3)}" r="${fmt(s.rev ? p.hole_diameter / 2 : 2.5, 3)}" fill="${s.rev ? "var(--sheet)" : "var(--rail)"}"/>` +
-      (s.rev ? "" : `<path d="M${fmt(s.x - 1.4, 3)} ${fmt(W / 2, 3)}h2.8M${fmt(s.x, 3)} ${fmt(W / 2 - 1.4, 3)}v2.8" stroke="var(--alu)" stroke-width=".5" opacity=".7"/>`)).join("") +
-    g.bendTangents.map(bx => `<line x1="${fmt(bx, 3)}" x2="${fmt(bx, 3)}" y1="0" y2="${fmt(W, 3)}" stroke="var(--pla-edge)" stroke-width=".4"/>`).join("") +
-    `</g>`;
-  const rails = [-9, PANEL_H].map(y => `<rect x="-12" y="${y}" width="${fmt(total + 24, 3)}" height="9" fill="var(--rail)"/><line x1="-12" x2="${fmt(total + 12, 3)}" y1="${y + 4.5}" y2="${y + 4.5}" stroke="var(--rail-deep)" stroke-width=".6"/>`).join("");
+
+  const top = CROP_Y, bottom = PANEL_H + 9 + 7 + g.H + 10;
+  const rail = `<rect x="-12" y="${PANEL_H}" width="${fmt(total + 24, 3)}" height="9" fill="var(--rail)"/><line x1="-12" x2="${fmt(total + 12, 3)}" y1="${PANEL_H + 4.5}" y2="${PANEL_H + 4.5}" stroke="var(--rail-deep)" stroke-width=".6"/>`;
+  const fade = `<defs><linearGradient id="case-fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--alu)"/><stop offset="1" stop-color="var(--alu)" stop-opacity="0"/></linearGradient></defs>` +
+    `<rect x="-12" y="${top}" width="${fmt(total + 24, 3)}" height="10" fill="url(#case-fade)"/>`;
   const svg = document.getElementById("case-svg");
-  const lx0 = cx0, lx1 = cx0 + g.L;
-  svg.setAttribute("viewBox", `-12 -9 ${fmt(total + 24, 3)} ${PANEL_H + 18 + 30}`);
-  svg.innerHTML = rails + parts.join("") + cables.join("") + clip +
-    `<g><line x1="${fmt(lx0, 3)}" x2="${fmt(lx1, 3)}" y1="${PANEL_H + 20}" y2="${PANEL_H + 20}" stroke="var(--ink)" stroke-width=".6"/>` +
-    `<line x1="${fmt(lx0, 3)}" x2="${fmt(lx0, 3)}" y1="${PANEL_H + 17}" y2="${PANEL_H + 23}" stroke="var(--ink)" stroke-width=".6"/><line x1="${fmt(lx1, 3)}" x2="${fmt(lx1, 3)}" y1="${PANEL_H + 17}" y2="${PANEL_H + 23}" stroke="var(--ink)" stroke-width=".6"/>` +
-    `<text x="${fmt((lx0 + lx1) / 2, 3)}" y="${PANEL_H + 31}" text-anchor="middle" style="font: 600 7px 'Barlow Condensed', sans-serif" fill="var(--ink)">${g.bridge ? `your bridge, ${p.hp} HP` : "your hook"}</text></g>`;
+  svg.setAttribute("viewBox", `-12 ${top} ${fmt(total + 24, 3)} ${fmt(bottom - top, 3)}`);
+  svg.innerHTML = parts.join("") + rail + cables.join("") + clips.map(c => c.plan + c.prof).join("") + fade;
   document.getElementById("case-caption").textContent = g.bridge
-    ? `Shown at true size on a ${ROW_HP} HP stretch of case. The feet replace the bottom rail screws of two modules ${p.hp} HP apart, and the cables run out under the crown.`
-    : `Shown at true size on a ${ROW_HP} HP stretch of case. The hook replaces one module's bottom rail screw, and the cables tuck in under its tip.`;
+    ? `Shown at true size, with each clip's profile drawn below it. Left: on its ends, the feet on the rail screws of two modules ${p.hp} HP apart, with cables under the crown. Right: reversed on one screw, with cables under both wings.`
+    : `Shown at true size, with the hook's profile drawn below it. It replaces one module's bottom rail screw, and the cables tuck in under its tip, ${p.hp} HP along.`;
+
   const dial = document.getElementById("hp-dial");
-  dial.classList.toggle("hook", !g.bridge);
   dial.querySelectorAll("[data-clip]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.clip === p.clip)));
-  document.getElementById("hp-big").textContent = g.bridge ? p.hp : "1";
-  document.getElementById("hp-unit").textContent = g.bridge ? "HP" : "screw";
+  document.getElementById("hp-big").textContent = p.hp;
   document.getElementById("hp-mm").innerHTML = g.bridge
     ? `<strong>${fmt(g.span)} mm</strong><br>between holes`
-    : `<strong>${fmt(g.outlineLen)} mm</strong><br>long`;
+    : `<strong>${fmt(g.span)} mm</strong><br>screw to tip`;
   const range = document.getElementById("hp-range");
+  const lo = Math.max(P_BY.hp.min, Math.min(g.minHp, P_BY.hp.max));
+  range.min = lo;
   range.value = p.hp;
-  document.getElementById("hp-dec").disabled = p.hp <= 8;
-  document.getElementById("hp-inc").disabled = p.hp >= 24;
+  document.getElementById("hp-dec").disabled = p.hp <= lo;
+  document.getElementById("hp-inc").disabled = p.hp >= P_BY.hp.max;
 }
 
 // ---------------------------------------------------------------- controls
@@ -1049,11 +1142,11 @@ function changedDefs() {
 const NAMING_SKIP = ["clip", "hp", "screw_reach", "panel_thickness", "rail_recess", "bed_x", "bed_y"];
 function isCustom() { return P_LIST.some(p => !NAMING_SKIP.includes(p.key) && state[p.key] !== p.def); }
 function outName() {
-  const base = isBridge(state) ? `eurorack_clip_bridge_${state.hp}hp` : "eurorack_clip_hook";
+  const base = `eurorack_clip_${state.clip}_${state.hp}hp`;
   return `${base}${isCustom() ? "_custom" : ""}.stl`;
 }
 function presetName() {
-  const base = isBridge(state) ? `Bridge ${state.hp} HP` : "Hook";
+  const base = `${cap(state.clip)} ${state.hp} HP`;
   return `${base}${isCustom() ? " custom" : ""}`;
 }
 function shq(s) { return /^[\w.=\/-]+$/.test(s) ? s : `'${s.replace(/'/g, `'\\''`)}'`; }
@@ -1151,6 +1244,7 @@ async function buildSTL() {
       out.dataset.state = "error";
       out.innerHTML = `OpenSCAD stopped without making an STL. Use the command instead. Its output:<pre>${esc(res.log.slice(-20).join("\n") || "(no output)")}</pre>`;
     } else {
+      window.dispatchEvent(new CustomEvent("clipbuilt", { detail: { name, stl: res.stl.slice(0) } }));
       download(name, res.stl, "model/stl");
       const secs = ((performance.now() - t0) / 1000).toFixed(1);
       out.dataset.state = "ok";
@@ -1192,15 +1286,27 @@ function update(source) {
   renderViews();
   renderExport();
   toHash();
+  window.dispatchEvent(new Event("clipchange"));
 }
+// For the 3D view (a separate module script).
+window.clipModel = { getState: () => state, geometry, saddlePts };
 
 function init() {
   state = fromHash();
   buildControls();
   const range = document.getElementById("hp-range");
   range.addEventListener("input", () => setParam("hp", Number(range.value)));
-  document.getElementById("hp-dec").addEventListener("click", () => setParam("hp", Math.max(8, state.hp - 1)));
-  document.getElementById("hp-inc").addEventListener("click", () => setParam("hp", Math.min(24, state.hp + 1)));
+  document.getElementById("hp-dec").addEventListener("click", () => setParam("hp", Math.max(geometry(state).minHp, P_BY.hp.min, state.hp - 1)));
+  document.getElementById("hp-inc").addEventListener("click", () => setParam("hp", Math.min(P_BY.hp.max, state.hp + 1)));
+  const tabs = [["tab-draw", "pane-draw"], ["tab-3d", "pane-3d"]];
+  for (const [tab] of tabs) document.getElementById(tab).addEventListener("click", () => {
+    for (const [t, pane] of tabs) {
+      document.getElementById(t).setAttribute("aria-selected", String(t === tab));
+      document.getElementById(pane).hidden = t !== tab;
+    }
+    if (tab === "tab-draw") renderViews();
+    window.dispatchEvent(new Event("clipchange"));
+  });
   document.querySelectorAll("[data-clip]").forEach(b => b.addEventListener("click", () => setParam("clip", b.dataset.clip)));
   document.getElementById("build").addEventListener("click", buildSTL);
   document.getElementById("dl-preset").addEventListener("click", () => download("eurorack_clip.json", presetJSON(), "application/json"));
@@ -1218,6 +1324,207 @@ function init() {
   if (document.fonts) document.fonts.ready.then(() => renderViews());
 }
 init();
+</script>
+<!-- 3D view: three.js, built from the same geometry() as the drawings, with
+     real boolean cuts for the bores and seats. Loaded only when its tab opens. -->
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
+  "three-mesh-bvh": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.9.5/build/index.module.js",
+  "three-bvh-csg": "https://cdn.jsdelivr.net/npm/three-bvh-csg@0.0.17/build/index.module.js"
+} }
+</script>
+<script type="module">
+const stage = document.getElementById("v3d");
+const msg = document.getElementById("v3d-msg");
+const note = document.getElementById("v3d-note");
+const pane = document.getElementById("pane-3d");
+const LIVE_NOTE = note.textContent;
+let T, OrbitControls, STLLoader, toCreasedNormals, CSG;
+let renderer, scene, camera, controls, posed, model, extras, mat, steelMat, panelMat;
+let pose = "ends", ready = null, lastKey = "", fitKey = "", builtSTL = null, builtKey = "", failed = false;
+
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+function load() {
+  ready ??= (async () => {
+    T = await import("three");
+    ({ OrbitControls } = await import("three/addons/controls/OrbitControls.js"));
+    ({ STLLoader } = await import("three/addons/loaders/STLLoader.js"));
+    ({ toCreasedNormals } = await import("three/addons/utils/BufferGeometryUtils.js"));
+    CSG = await import("three-bvh-csg");
+    renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    stage.prepend(renderer.domElement);
+    scene = new T.Scene();
+    camera = new T.PerspectiveCamera(32, 1, 0.5, 2000);
+    scene.add(new T.HemisphereLight(0xffffff, 0x606870, 1.6));
+    const key = new T.DirectionalLight(0xffffff, 1.6); key.position.set(60, 120, 90); scene.add(key);
+    const rim = new T.DirectionalLight(0xffffff, 0.6); rim.position.set(-80, 40, -60); scene.add(rim);
+    controls = new OrbitControls(camera, renderer.domElement);
+    controls.addEventListener("change", draw);
+    posed = new T.Group(); scene.add(posed);
+    model = new T.Group(); posed.add(model);
+    extras = new T.Group(); scene.add(extras);
+    mat = new T.MeshStandardMaterial({ roughness: 0.55, metalness: 0.05 });
+    steelMat = new T.MeshStandardMaterial({ roughness: 0.35, metalness: 0.7 });
+    panelMat = new T.MeshStandardMaterial({ roughness: 0.9, transparent: true, opacity: 0.85 });
+    new ResizeObserver(resize).observe(stage);
+    resize();
+  })();
+  return ready;
+}
+
+function resize() {
+  if (!renderer) return;
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / Math.max(1, h);
+  camera.updateProjectionMatrix();
+  draw();
+}
+function draw() { if (renderer) renderer.render(scene, camera); }
+
+// The clip solid in model coordinates (x along, y up, z = strip width).
+function clipGeometry(p, g) {
+  const V = q => new T.Vector2(q[0], q[1]);
+  const body = new T.ExtrudeGeometry(new T.Shape(g.outline.map(V)), { depth: p.width, bevelEnabled: false });
+  const ev = new CSG.Evaluator();
+  ev.attributes = ["position", "normal"];
+  ev.useGroups = false;
+  let brush = new CSG.Brush(body); brush.updateMatrixWorld();
+  const cut = geo => {
+    const tool = new CSG.Brush(geo); tool.updateMatrixWorld();
+    const next = ev.evaluate(brush, tool, CSG.SUBTRACTION);
+    brush.geometry.dispose(); geo.dispose();
+    brush = next; brush.updateMatrixWorld();
+  };
+  const top = g.H + 4;
+  for (const s of g.sites) {
+    const floor = s.rev ? g.H - g.land : g.land;
+    if (g.mounting && g.land < g.t - 0.001) {
+      let c;
+      if (p.mount_style === "saddle") {
+        c = new T.ExtrudeGeometry(new T.Shape(window.clipModel.saddlePts(p, g, s).map(V)), { depth: p.width + 2, bevelEnabled: false });
+        c.translate(0, 0, -(p.width + 2) / 2);
+      } else {
+        const r = p.seat_diameter / 2, f = g.flare, pts = [[0, 0], [r, 0]];
+        for (let i = 1; i <= 12; i++) { const a = Math.PI / 2 * i / 12; pts.push([r + f * Math.sin(a), f * (1 - Math.cos(a))]); }
+        pts.push([r + f, top], [0, top]);
+        c = new T.LatheGeometry(pts.map(V), 48);
+      }
+      if (s.rev) c.rotateX(Math.PI);           // opens downward, from the crown underside
+      c.translate(s.x, floor, p.width / 2);
+      cut(c);
+    }
+    const bore = new T.CylinderGeometry(p.hole_diameter / 2, p.hole_diameter / 2, g.H + 6, 40);
+    bore.translate(s.x, g.H / 2, p.width / 2);
+    cut(bore);
+  }
+  const out = toCreasedNormals(brush.geometry, Math.PI / 7);
+  brush.geometry.dispose();
+  return out;
+}
+
+// Screws for the current mounting, in model coordinates.
+function screws(p, g) {
+  const grp = new T.Group();
+  if (pose === "print") return grp;
+  const mode = g.bridge ? pose : "ends";
+  for (const s of g.sites) {
+    if (mode === "centre" ? !s.rev : s.rev) continue;
+    const dir = s.rev ? -1 : 1;                 // which way the head faces
+    const floor = s.rev ? g.H - g.land : g.land;
+    const head = new T.Mesh(new T.CylinderGeometry(2.5, 2.5, 2.4, 32), steelMat);
+    head.position.set(s.x, floor + dir * 1.2, p.width / 2);
+    const shaft = new T.Mesh(new T.CylinderGeometry(1.45, 1.45, 7, 24), steelMat);
+    shaft.position.set(s.x, floor - dir * 3.5, p.width / 2);
+    grp.add(head, shaft);
+  }
+  return grp;
+}
+
+function applyPose(p, g) {
+  // Centre the clip on x and z, then turn it for the chosen pose. The panel
+  // (or bed) is the plane y = 0.
+  model.position.set(-g.L / 2, 0, -p.width / 2);
+  posed.rotation.set(0, 0, 0); posed.position.set(0, 0, 0);
+  if (pose === "centre" && g.bridge) { posed.rotation.x = Math.PI; posed.position.y = g.H; }
+  else if (pose === "print") { posed.rotation.x = -Math.PI / 2; posed.position.y = p.width / 2; }
+  extras.clear();
+  const span = g.L + 24, depth = (pose === "print" ? g.H : p.width) + 24;
+  const plane = new T.Mesh(new T.BoxGeometry(span, 1.6, depth), panelMat);
+  plane.position.y = -0.8 - 0.05;
+  extras.add(plane);
+}
+
+function fit() {
+  const box = new T.Box3().setFromObject(posed);
+  const c = box.getCenter(new T.Vector3());
+  const r = box.getSize(new T.Vector3()).length() / 2;
+  const d = r / Math.sin(camera.fov * Math.PI / 360) * 1.05;
+  const dir = pose === "print" ? new T.Vector3(0.35, 0.9, 0.55) : new T.Vector3(0.45, 0.55, 1);
+  camera.position.copy(c).addScaledVector(dir.normalize(), d);
+  controls.target.copy(c);
+  controls.update();
+}
+
+function rebuild(force = false) {
+  if (pane.hidden || failed) return;
+  load().then(() => {
+    const p = window.clipModel.getState(), g = window.clipModel.geometry(p);
+    if (builtSTL && JSON.stringify(p) !== builtKey) { builtSTL = null; note.textContent = LIVE_NOTE; }
+    if (!g.bridge && pose === "centre") pose = "ends";
+    const key = JSON.stringify(p) + pose + (builtSTL ? "built" : "");
+    if (!force && key === lastKey) return;
+    lastKey = key;
+    mat.color.set(css("--model")); steelMat.color.set(css("--steel")); panelMat.color.set(css("--rail-deep"));
+    document.querySelectorAll("[data-pose]").forEach(b => {
+      if (b.dataset.pose === "centre") b.hidden = !g.bridge;
+      if (b.dataset.pose === "ends") b.textContent = g.bridge ? "On its ends" : "Mounted";
+      b.setAttribute("aria-pressed", String(b.dataset.pose === pose));
+    });
+    model.clear();
+    if (g.errors.length && !builtSTL) {
+      msg.textContent = g.errors[0];
+      msg.hidden = false; draw(); return;
+    }
+    msg.hidden = true;
+    let geo;
+    try {
+      geo = builtSTL ? builtSTL : clipGeometry(p, g);
+    } catch (err) {
+      msg.textContent = `The 3D preview couldn't build this shape (${err.message}). The drawings and the STL build still work.`;
+      msg.hidden = false; draw(); return;
+    }
+    model.add(new T.Mesh(geo, mat), screws(p, g));
+    applyPose(p, g);
+    const fk = `${p.clip}|${pose}`;
+    if (fk !== fitKey) { fitKey = fk; fit(); }
+    draw();
+  }).catch(err => {
+    failed = true;
+    msg.textContent = `The 3D view couldn't load (${err.message}). It needs a network connection for three.js; the drawings above don't.`;
+    msg.hidden = false;
+  });
+}
+
+let raf = 0;
+window.addEventListener("clipchange", () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => rebuild()); });
+document.querySelectorAll("[data-pose]").forEach(b => b.addEventListener("click", () => { pose = b.dataset.pose; rebuild(); }));
+document.getElementById("v3d-fit").addEventListener("click", () => { if (renderer) { fit(); draw(); } });
+// After an in-page OpenSCAD build, show the exact STL until a setting changes.
+window.addEventListener("clipbuilt", e => {
+  load().then(() => {
+    const geo = new STLLoader().parse(e.detail.stl);
+    builtSTL = geo;
+    builtKey = JSON.stringify(window.clipModel.getState());
+    note.textContent = `Showing ${e.detail.name}, the STL OpenSCAD just built. Change any setting to go back to the live preview.`;
+    rebuild(true);
+  });
+});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => rebuild(true));
 </script>
 </body>
 </html>

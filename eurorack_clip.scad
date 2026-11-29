@@ -2,14 +2,17 @@
 //
 // Two clips that screw to the case rails with the modules' own rail screws
 // and hold patch cables against the panel:
-//   * bridge .. a strip bent into a flat-topped arch. Its two feet screw to
-//               rail holes `hp` HP apart and cables run under the crown. A
-//               third hole in the crown lets it mount upside down (reversed).
+//   * bridge .. a strip bent into a flat-topped arch. It mounts two ways:
+//               on its ends, with both feet screwed to rail holes `hp` HP
+//               apart and cables under the crown; or reversed, crown down on
+//               one screw through its centre, with cables under both wings.
 //   * hook .... one foot, a crown and a descending tip that cables slide
-//               under.
+//               under. Its tip end reaches `hp` HP from its screw.
 //
 // Scale anchor: the bridge's outer hole centres are hp * 5.08 mm apart (the
-// Doepfer A-100 HP pitch), 8 HP by default. Every other dimension is a
+// Doepfer A-100 HP pitch), 8 HP by default. Above 8 HP the extra length is
+// shared between the crown and the feet (`wing_growth`), so the wings of a
+// reversed bridge grow too. Every other dimension is a
 // reconstruction from photos of the ADDAC0040 / ADDAC0041 metal clips,
 // thickened for PETG, then confirmed by a first print (2026-11-22).
 //
@@ -23,7 +26,7 @@
 
 /* [Clip] */
 clip = "bridge";              // [bridge, hook]
-hp = 8;                       // [8:1:24] Bridge: outer-hole spacing in HP (ignored by the hook)
+hp = 8;                       // [6:1:16] Bridge: outer-hole spacing; hook: screw to tip end (HP)
 
 /* [Body] */
 thickness = 2.8;              // [1.2:0.1:4] Strip thickness (3.6 = the stiffer trial body)
@@ -32,9 +35,9 @@ width = 8;                    // [6:0.5:16] Strip width; also the print height
 height = 10;                  // [5:0.5:20] Clearance under the crown, from the panel face
 
 /* [Shape] */
-foot = 10;                    // [6:0.5:20] Length of each flat foot (the screw sits in its middle)
+foot = 10;                    // [6:0.5:20] Length of each flat foot at 8 HP (the screw sits foot/2 from the end)
 slope = 7;                    // [3:0.5:15] Horizontal run of each ramp from foot to crown
-hook_crown = 14;              // [6:0.5:30] Hook: length of the flat crown
+wing_growth = 0.5;            // [0:0.05:1] Bridge: share of the length above 8 HP that goes into the feet (0 = crown only)
 hook_tip = 12;                // [4:0.5:25] Hook: horizontal run of the descending tip
 hook_gap = 3;                 // [0:0.5:15] Hook: nominal clearance under the tip end
 
@@ -66,22 +69,35 @@ FILLET_CAP = 0.38;                         // bend tangent may use at most this 
 END_ROUND = min(0.55, thickness / 4);      // softens the square strip ends
 SEAT_FLARE_MAX = 0.4;                      // rounded corner at the seat floor
 ARC_STEPS = 16;
+BASE_HP = 8;                               // HP at which the feet are exactly `foot` long
+HOOK_MIN_CROWN = 4;
 
 is_bridge = clip == "bridge";
 span = hp * HP_MM;
-clip_len = is_bridge ? span + foot : foot + slope + hook_crown + hook_tip;
-clip_h = height + thickness;
+hole_inset = foot / 2;                     // screw centre from the clip's end
 mounting = mount_style != "flat";
 land = mounting ? min(land_thickness, thickness) : thickness;
 
-// Shortest bridge that still leaves room on the crown for the centre seat.
-min_span = foot + 2 * slope
-         + (mounting ? max(seat_diameter + 2 * saddle_shoulder + 2, foot + 2)
-                     : hole_diameter + 5);
-min_hp = ceil(min_span / HP_MM - 1e-9);
+// Foot length of a bridge at h HP: the extra length beyond BASE_HP is split,
+// wing_growth of it into the two feet and the rest into the crown.
+function foot_at(h) = is_bridge ? foot + max(0, h - BASE_HP) * HP_MM * wing_growth / 2 : foot;
+function len_at(h) = is_bridge ? h * HP_MM + foot : hole_inset + h * HP_MM;
+function crown_at(h) = is_bridge ? len_at(h) - 2 * foot_at(h) - 2 * slope
+                                 : len_at(h) - foot - slope - hook_tip;
+foot_len = foot_at(hp);
+clip_len = len_at(hp);
+hook_crown = crown_at(hp);
+clip_h = height + thickness;
+
+// Shortest crown that still leaves room for the bridge's centre seat (or a
+// usable hook top), and the smallest HP that gives it.
+crown_min = !is_bridge ? HOOK_MIN_CROWN
+          : mounting ? max(seat_diameter + 2 * saddle_shoulder + 2, foot + 2)
+          : hole_diameter + 5;
+min_hp = [for (h = [1 : 60]) if (crown_at(h) >= crown_min - 1e-9) h][0];
 
 assert(hp == floor(hp), "hp must be a whole number");
-assert(!is_bridge || hp >= min_hp,
+assert(hp >= min_hp,
        str(hp, " HP leaves no room on the crown; with these settings the minimum is ", min_hp, " HP"));
 assert(!mounting || land_thickness <= thickness,
        str("land_thickness (", land_thickness, ") can't exceed thickness (", thickness, ")"));
@@ -101,8 +117,8 @@ assert(clip_len <= max(bed_x, bed_y),
 function corners() =
     let(h = height, t2 = thickness / 2)
     [for (v = is_bridge
-            ? [[0, 0], [foot, 0], [foot + slope, h],
-               [clip_len - foot - slope, h], [clip_len - foot, 0], [clip_len, 0]]
+            ? [[0, 0], [foot_len, 0], [foot_len + slope, h],
+               [clip_len - foot_len - slope, h], [clip_len - foot_len, 0], [clip_len, 0]]
             : [[0, 0], [foot, 0], [foot + slope, h],
                [foot + slope + hook_crown, h], [clip_len, hook_gap]])
         v + [0, t2]];
@@ -173,10 +189,10 @@ module strip_2d() {
 // so the crown top becomes the face that sits on the panel.
 function sites() =
     is_bridge
-      ? concat([[clip_len / 2 - span / 2, false]],
+      ? concat([[hole_inset, false]],
                center_hole ? [[clip_len / 2, true]] : [],
-               [[clip_len / 2 + span / 2, false]])
-      : [[foot / 2, false]];
+               [[clip_len - hole_inset, false]])
+      : [[hole_inset, false]];
 
 // Seat floor height (y) and the direction the seat opens (+1 up, -1 down).
 function seat_floor(rev) = rev ? clip_h - land : land;
@@ -246,7 +262,8 @@ module eurorack_clip() {
 
 reach = screw_reach - land - panel_thickness - rail_recess;
 echo(str("Eurorack clip: ", clip,
-         is_bridge ? str(", ", hp, " HP (outer holes ", span, " mm apart)") : "",
+         is_bridge ? str(", ", hp, " HP (outer holes ", span, " mm apart, feet ", foot_len, " mm)")
+                   : str(", ", hp, " HP (screw to tip end ", span, " mm, crown ", hook_crown, " mm)"),
          "; ", round(outline_len() * 100) / 100, " x ", clip_h, " x ", width, " mm (L x H x print height)"));
 echo(str("Mounting: ", mount_style, ", ", land, " mm under the washer, ",
          len(sites()), " hole(s); screw reach past the panel = ", reach,

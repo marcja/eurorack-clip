@@ -2,7 +2,7 @@
 
 3D-printable clips that hold patch cables against your Eurorack panels. They screw down with the rail screws you already have, on top of a module's panel. A single parametric OpenSCAD file makes both kinds:
 
-- **Bridge:** a flat-topped arch on two rail screws. Cables run under the crown. A third hole in the crown lets you mount it upside down by its middle.
+- **Bridge:** a flat-topped arch that mounts two ways. On its ends, a screw goes through each foot and the cables run under the crown. Reversed, it sits crown-down on one screw through its middle and the cables run under both wings.
 - **Hook:** one rail screw, a crown and a tip that slopes back down. Cables slide in under the tip.
 
 It's tuned for a Bambu Lab X2D printing Bambu PETG Basic, but any printer will do.
@@ -16,15 +16,16 @@ Grab a ready-made file from [`stl/`](stl/):
 | `eurorack_clip_bridge_8hp.stl` | Bridge, outer holes 8 HP (40.64 mm) apart · 50.64 mm long |
 | `eurorack_clip_bridge_10hp.stl` | Bridge, 10 HP (50.80 mm) · 60.80 mm long |
 | `eurorack_clip_bridge_12hp.stl` | Bridge, 12 HP (60.96 mm) · 70.96 mm long |
-| `eurorack_clip_hook.stl` | Hook · 43.5 mm long |
+| `eurorack_clip_bridge_16hp.stl` | Bridge, 16 HP (81.28 mm) · 91.28 mm long |
+| `eurorack_clip_hook_8hp.stl` | Hook, tip end 8 HP (40.64 mm) from the screw · 46.14 mm long |
 
 All of them are 12.8 mm tall and 8 mm wide. The files are already oriented **on their side**: the bent profile lies flat on the bed and the 8 mm strip width is the print height. Keep that orientation (see [Printing tips](#printing-tips)).
 
-To fit a bridge, find two module rail screws the right number of HP apart, take them out, put the bridge's feet over the holes and screw them back in through the clip.
+To fit a bridge on its ends, find two module rail screws the right number of HP apart, take them out, put the bridge's feet over the holes and screw them back in through the clip. To fit it reversed, take out one screw, turn the bridge crown-down over the hole and screw it in through the middle.
 
 ## Making a different size
 
-The easiest way is the **[online configurator](https://marcja.github.io/eurorack-clip/)**. It shows what each setting does on a live drawing and a true-size case view, builds the STL right in your browser, and gives you the exact command or Customizer preset for your clip.
+The easiest way is the **[online configurator](https://marcja.github.io/eurorack-clip/)**. It shows what each setting does on a live drawing, a 3D view you can turn, and a true-size case view, builds the STL right in your browser, and gives you the exact command or Customizer preset for your clip.
 
 The same page is in the repo as [`configurator.html`](configurator.html). To build STLs from a local copy, serve the folder first (`python3 -m http.server`, then open `localhost:8000/configurator.html`).
 
@@ -36,7 +37,7 @@ Otherwise, you need [OpenSCAD](https://openscad.org) (`brew install openscad`).
 
 ```sh
 openscad -D hp=16 -o stl/eurorack_clip_bridge_16hp.stl eurorack_clip.scad
-openscad -D 'clip="hook"' -o stl/eurorack_clip_hook.stl eurorack_clip.scad
+openscad -D 'clip="hook"' -D hp=10 -o stl/eurorack_clip_hook_10hp.stl eurorack_clip.scad
 ```
 
 If a combination doesn't work (a span too short for the crown, a seat too wide for the strip, and so on), OpenSCAD stops with an error that says what to change. The console also reports how much of the screw is left to reach the rail thread.
@@ -46,13 +47,14 @@ If a combination doesn't work (a span too short for the crown, a seat too wide f
 | Setting | Default | What it does |
 |---|---|---|
 | `clip` | `bridge` | `bridge` or `hook` |
-| `hp` | 8 | Bridge only: outer-hole spacing in HP (1 HP = 5.08 mm), 8–24 |
+| `hp` | 8 | Span in HP (1 HP = 5.08 mm), 6–16. Bridge: outer-hole spacing (8 HP minimum). Hook: screw to tip end |
 | `thickness` | 2.8 mm | Strip thickness. 3.6 mm (with `bend_radius` 2.2) is a stiffer option |
 | `bend_radius` | 1.5 mm | Inside radius of every bend. It's reduced on short segments so neighbouring bends don't overlap |
 | `width` | 8 mm | Strip width, which is also the print height |
 | `height` | 10 mm | Clearance under the crown, up from the panel |
-| `foot`, `slope` | 10 / 7 mm | Length of each flat foot and the horizontal run of each ramp |
-| `hook_crown`, `hook_tip` | 14 / 12 mm | Hook: length of the flat top and horizontal run of the tip |
+| `foot`, `slope` | 10 / 7 mm | Length of each flat foot at 8 HP (the screw sits half this far from the end) and the horizontal run of each ramp |
+| `wing_growth` | 0.5 | Bridge: share of the length above 8 HP that goes into longer feet rather than a longer crown (see below) |
+| `hook_tip` | 12 mm | Hook: horizontal run of the tip. The crown takes up whatever length `hp` leaves |
 | `hook_gap` | 3 mm | Hook: nominal gap under the end of the tip |
 | `mount_style` | `recessed` | How each screw seats: `recessed`, `saddle` or `flat` (see below) |
 | `hole_diameter` | 3.4 mm | M3 through-hole |
@@ -62,6 +64,12 @@ If a combination doesn't work (a span too short for the crown, a seat too wide f
 | `center_hole` | on | Bridge: hole in the crown, seated from below, for mounting it reversed |
 | `screw_reach`, `panel_thickness`, `rail_recess` | 7 / 2 / 0 mm | Only used for the screw-reach report |
 | `bed_x`, `bed_y` | 256 × 256 mm | Printer bed size, used for the length check |
+
+## Wider bridges
+
+The outer holes are always 5 mm in from each end, so a bridge of any width mounts on its ends. Up to 8 HP the extra length all goes into the crown. Above 8 HP, `wing_growth` shares it out: by default half lengthens the two feet and half lengthens the crown. The feet are the wings when the bridge is reversed, so a wider reversed bridge reaches further and holds more cables at each end. Set `wing_growth = 0` to put it all in the crown again.
+
+Spans go up to 16 HP, which is about as wide as is practical.
 
 ## Thin at the screw, thick at the bends
 
@@ -102,13 +110,13 @@ The shapes are reconstructed from photos of ADDAC System's metal ADDAC0040 (brid
 | Strip width | 8 mm | 8 mm |
 | Crown underside | 10 mm | 10 mm |
 | Foot / ramp run | 10 / 7 mm | 10 / 7 mm |
-| Hook crown / tip run / tip gap | 14 / 12 / 3 mm | 14 / 12 / 3 mm |
+| Hook crown / tip run / tip gap | 14 / 12 / 3 mm | 16.64 at 8 HP / 12 / 3 mm |
 
 The metal clips also have small bend-relief notches, which the printed version leaves out.
 
 ## Printing tips
 
-The shipped clips were printed on a **Bambu Lab X2D** (0.4 mm nozzle) in **Bambu PETG Basic** on a **Bambu Cool Plate SuperTack**, and fit and worked first time (8, 10 and 12 HP bridges and the hook, 2026-11-22). That was a fit check, not a strength or long-term test: thin PETG under a screw can creep, so check the screws now and then.
+The clips were printed on a **Bambu Lab X2D** (0.4 mm nozzle) in **Bambu PETG Basic** on a **Bambu Cool Plate SuperTack**, and fit and worked first time (8, 10 and 12 HP bridges and the hook, 2026-11-22). Since then the 10 and 12 HP bridges have moved some length from the crown into the feet, the hook's crown is 2.64 mm longer at 8 HP, and a 16 HP bridge has been added; the 8 HP bridge is unchanged. That was a fit check, not a strength or long-term test: thin PETG under a screw can creep, so check the screws now and then.
 
 **Orientation:** keep the STL as it comes, on its side. The perimeters then run continuously round every bend, which is where the clip is loaded, and only the short roofs of the holes and seats have to bridge. Printed flat, the bends would be split across layer lines.
 
