@@ -1,0 +1,1223 @@
+<!doctype html>
+<!--
+#: Title        : configurator.html
+#: Author       : "Marc Jacobs" <github@marcja.com>
+#: Description  : Explains eurorack_clip.scad, lets you set its parameters with a
+#:                live drawing, and exports the STL (command, Customizer preset, or
+#:                an in-browser OpenSCAD build).
+#: Belongs here : Page copy, the parameter list shown to users, and a JS mirror of
+#:                the model's layout rules for the preview drawing.
+#: Not here     : Geometry itself. The .scad is the source of truth; if you change a
+#:                parameter or rule there, update PARAMS / geometry() here to match.
+#: Loaded by    : A browser. Open directly for preview and commands; serve the repo
+#:                over http (python3 -m http.server) to build STLs in the page.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cable Clip Configurator</title>
+<meta name="description" content="Configure a 3D-printable Eurorack patch-cable clip (bridge or hook) that mounts on your rail screws, and export the STL.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --alu: #D3D6D1;
+  --alu-hi: #E3E5E1;
+  --rail: #A9AEAA;
+  --rail-deep: #8C918D;
+  --ink: #1F2427;
+  --ink-soft: #4F575B;
+  --ink-faint: #7C8488;
+  --pla: #2B2F32;
+  --pla-edge: #3D4246;
+  --pla-rib: #474D51;
+  --pla-deboss: #1D2023;
+  --module: #E9EBE7;
+  --module-ink: #3A4044;
+  --signal: #EDB21F;
+  --signal-ink: #6B4D00;
+  --cable-a: #D9572B;
+  --cable-b: #3C7DB8;
+  --error: #B23A26;
+  --sheet: #DCDFDA;
+  --line: rgba(31, 36, 39, .16);
+  --code-bg: #C6CAC4;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --alu: #1B1F22;
+    --alu-hi: #252A2E;
+    --rail: #5C6266;
+    --rail-deep: #474C50;
+    --ink: #E4E6E2;
+    --ink-soft: #B3B9B6;
+    --ink-faint: #858C8F;
+    --pla: #34393D;
+    --pla-edge: #4A5055;
+    --pla-rib: #586066;
+    --pla-deboss: #24282B;
+    --module: #8D928F;
+    --module-ink: #23272A;
+    --signal: #F2BC2E;
+    --signal-ink: #F2BC2E;
+    --cable-a: #E8774F;
+    --cable-b: #6AA3D6;
+    --error: #F07A62;
+    --sheet: #22272A;
+    --line: rgba(228, 230, 226, .14);
+    --code-bg: #2C3236;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --alu: #1B1F22; --alu-hi: #252A2E; --rail: #5C6266; --rail-deep: #474C50;
+  --ink: #E4E6E2; --ink-soft: #B3B9B6; --ink-faint: #858C8F;
+  --pla: #34393D; --pla-edge: #4A5055; --pla-rib: #586066; --pla-deboss: #24282B;
+  --module: #8D928F; --module-ink: #23272A; --signal: #F2BC2E; --signal-ink: #F2BC2E;
+  --cable-a: #E8774F; --cable-b: #6AA3D6;
+  --error: #F07A62; --sheet: #22272A; --line: rgba(228, 230, 226, .14); --code-bg: #2C3236;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--alu);
+  color: var(--ink);
+  font: 400 17px/1.55 "Barlow", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+code, kbd, pre { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .86em; }
+:focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.wrap { max-width: 1320px; margin: 0 auto; padding: 0 16px; }
+@media (min-width: 720px) { .wrap { padding: 0 32px; } }
+
+/* ---------------------------------------------------------------- masthead */
+.masthead {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 16px;
+  padding: 20px 0 0;
+  font: 600 18px/1 "Barlow Condensed", sans-serif;
+  letter-spacing: .02em;
+}
+.masthead .brand { font-weight: 700; font-size: 20px; letter-spacing: .06em; }
+.masthead nav { display: flex; gap: 20px; font-weight: 500; }
+@media (max-width: 520px) { .masthead { flex-wrap: wrap; } .masthead nav { width: 100%; gap: 18px; } }
+.masthead nav a { text-decoration: none; color: var(--ink-soft); }
+.masthead nav a:hover { color: var(--ink); text-decoration: underline; }
+
+/* ---------------------------------------------------------------- hero */
+.hero { padding: 40px 0 8px; }
+.hero-grid { display: grid; gap: 28px; }
+@media (min-width: 980px) {
+  .hero-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); align-items: end; gap: 48px; }
+}
+.hero h1 {
+  margin: 0;
+  font: 700 clamp(44px, 7.4vw, 96px)/.92 "Barlow Condensed", sans-serif;
+  letter-spacing: -.01em;
+  max-width: 11ch;
+}
+.hero .lede { margin: 18px 0 0; max-width: 52ch; color: var(--ink-soft); font-size: 18px; }
+
+.hp-dial { display: grid; gap: 10px; }
+.clip-pick { display: flex; gap: 8px; }
+.clip-pick button {
+  flex: 1; padding: 10px 14px; border-radius: 3px; cursor: pointer;
+  border: 1.5px solid var(--ink); background: transparent; color: var(--ink);
+  font: 600 22px/1 "Barlow Condensed", sans-serif; letter-spacing: .02em;
+}
+.clip-pick button[aria-pressed="true"] { background: var(--ink); color: var(--alu); }
+.hp-readout { display: flex; align-items: flex-end; gap: 14px; min-height: 134px; }
+.hp-big {
+  font: 700 clamp(96px, 14vw, 168px)/.8 "Barlow Condensed", sans-serif;
+  letter-spacing: -.03em;
+  min-width: 2ch; text-align: right;
+}
+.hp-unit { font: 600 34px/1 "Barlow Condensed", sans-serif; padding-bottom: 6px; }
+.hp-mm { color: var(--ink-soft); padding-bottom: 10px; line-height: 1.3; }
+.hp-mm strong { color: var(--ink); font-weight: 600; }
+.hp-controls { display: flex; gap: 10px; align-items: center; }
+.hp-controls input[type=range] { flex: 1; }
+.hp-dial.hook .hp-controls { visibility: hidden; }
+.step {
+  width: 44px; height: 44px; border-radius: 50%;
+  border: 1.5px solid var(--ink); background: transparent; color: var(--ink);
+  font: 600 24px/1 "Barlow Condensed", sans-serif; cursor: pointer;
+}
+.step:hover { background: var(--ink); color: var(--alu); }
+.step:disabled { opacity: .3; cursor: default; background: transparent; color: var(--ink); }
+
+.case-row { margin-top: 36px; }
+.case-row svg { display: block; width: 100%; height: auto; }
+.case-caption { margin: 10px 0 0; color: var(--ink-faint); font-size: 14px; }
+
+/* ---------------------------------------------------------------- workbench */
+.bench { padding: 64px 0 24px; }
+.section-head { max-width: 62ch; margin-bottom: 28px; }
+.section-head h2 {
+  margin: 0;
+  font: 700 clamp(34px, 4.4vw, 52px)/1 "Barlow Condensed", sans-serif;
+}
+.section-head p { margin: 12px 0 0; color: var(--ink-soft); }
+
+.bench-grid { display: grid; gap: 32px; }
+@media (min-width: 980px) {
+  .bench-grid { grid-template-columns: minmax(0, 1fr) 430px; align-items: start; gap: 40px; }
+  .sheet { position: sticky; top: 16px; }
+}
+
+.sheet {
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 18px 18px 14px;
+}
+.sheet-status {
+  display: flex; flex-wrap: wrap; gap: 6px 22px;
+  font-size: 15px; color: var(--ink-soft);
+  padding-bottom: 14px; border-bottom: 1px solid var(--line);
+}
+.sheet-status b { color: var(--ink); font-weight: 600; }
+.sheet-status .warn { color: var(--error); font-weight: 600; }
+.views { display: grid; gap: 18px; justify-items: center; padding-top: 16px; min-height: 200px; }
+.view { margin: 0; }
+.view svg { display: block; overflow: visible; }
+.view figcaption { font-size: 14px; color: var(--ink-faint); text-align: center; margin-top: 4px; }
+.view figcaption b { color: var(--ink-soft); font-weight: 600; }
+.sheet-note { margin: 12px 0 0; font-size: 14px; color: var(--ink-faint); }
+
+/* drawing styles */
+.d-plate { fill: var(--pla); }
+.d-hole { fill: var(--sheet); }
+.d-seat { fill: var(--pla-rib); }
+.d-bend { stroke: var(--pla-edge); stroke-width: .3; fill: none; }
+.d-dim { stroke: var(--ink-faint); stroke-width: .3; fill: none; }
+.d-dimtext { fill: var(--ink-soft); font: 500 2.1px "Barlow", sans-serif; }
+.d-hidden { fill: none; stroke: var(--ink-faint); stroke-width: .3; stroke-dasharray: 1 .8; }
+.d-panel { fill: none; stroke: var(--ink-faint); stroke-width: .3; stroke-dasharray: 3 1.2; }
+
+.dim { opacity: 0; transition: opacity .15s; }
+.dim.always { opacity: .85; }
+.hl { transition: fill .15s, stroke .15s; }
+
+.sheet[data-focus="clip"] .hl-clip,
+.sheet[data-focus="span"] .hl-span,
+.sheet[data-focus="body"] .hl-body,
+.sheet[data-focus="bend"] .hl-bend,
+.sheet[data-focus="width"] .hl-width,
+.sheet[data-focus="height"] .hl-height,
+.sheet[data-focus="shape"] .hl-shape,
+.sheet[data-focus="hook"] .hl-hook,
+.sheet[data-focus="seat"] .hl-seat,
+.sheet[data-focus="hole"] .hl-hole { fill: var(--signal); }
+.sheet[data-focus="bend"] .d-bend.hl-bend,
+.sheet[data-focus="seat"] .d-hidden.hl-seat,
+.sheet[data-focus="hole"] .d-hidden.hl-hole { fill: none; stroke: var(--signal-ink); stroke-dasharray: none; stroke-width: .5; }
+.sheet[data-focus="span"] .dim-span,
+.sheet[data-focus="body"] .dim-body,
+.sheet[data-focus="width"] .dim-width,
+.sheet[data-focus="height"] .dim-height,
+.sheet[data-focus="shape"] .dim-shape,
+.sheet[data-focus="hook"] .dim-hook,
+.sheet[data-focus="seat"] .dim-seat,
+.sheet[data-focus="hole"] .dim-hole,
+.sheet[data-focus="hw"] .dim-hw { opacity: 1; }
+.sheet[data-focus] .dim:not(.always) .d-dim { stroke: var(--signal-ink); }
+.sheet[data-focus] .dim:not(.always) .d-dimtext { fill: var(--ink); font-weight: 600; }
+
+/* ---------------------------------------------------------------- controls */
+.controls { display: grid; gap: 14px; }
+.group {
+  border: 0; margin: 0; padding: 0;
+  border-top: 2px solid var(--ink);
+}
+.group legend {
+  float: left; width: 100%; padding: 12px 0 2px;
+  font: 700 26px/1.1 "Barlow Condensed", sans-serif;
+}
+.group legend + * { clear: both; }
+.group-intro { margin: 0 0 6px; font-size: 15px; color: var(--ink-soft); }
+.param {
+  display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center;
+  padding: 12px 10px; margin: 0 -10px;
+  border-radius: 4px;
+  border-left: 3px solid transparent;
+  transition: background .15s, border-color .15s;
+}
+.param:hover, .param:focus-within { background: var(--alu-hi); border-left-color: var(--signal); }
+.param.na { opacity: .5; }
+.param label, .param .plabel { font-weight: 600; font-size: 16px; }
+.param .pname { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12.5px; color: var(--ink-faint); font-weight: 400; margin-left: 6px; }
+.param .val { display: flex; align-items: center; gap: 6px; justify-self: end; }
+.param .unit { color: var(--ink-faint); font-size: 14px; min-width: 2ch; }
+.param .help { grid-column: 1 / -1; margin: 0; font-size: 14.5px; line-height: 1.45; color: var(--ink-soft); }
+.param .help .changed { color: var(--signal-ink); font-weight: 600; }
+.param .wide { grid-column: 1 / -1; }
+
+input[type=number] {
+  width: 76px; padding: 6px 8px;
+  font: 500 16px "Barlow", sans-serif; font-variant-numeric: tabular-nums;
+  color: var(--ink); background: var(--alu); border: 1px solid var(--rail); border-radius: 3px;
+  text-align: right;
+}
+input[type=range] {
+  -webkit-appearance: none; appearance: none; background: transparent; height: 28px; margin: 0; width: 100%;
+}
+input[type=range]::-webkit-slider-runnable-track { height: 4px; background: var(--rail); border-radius: 2px; }
+input[type=range]::-moz-range-track { height: 4px; background: var(--rail); border-radius: 2px; }
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 20px; height: 20px; margin-top: -8px; border-radius: 50%;
+  background: var(--ink); border: 3px solid var(--alu);
+}
+input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--ink); border: 3px solid var(--alu); }
+input[type=range]:focus-visible { outline-offset: 0; }
+
+.switch { position: relative; width: 46px; height: 26px; flex: none; }
+.switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.switch span { position: absolute; inset: 0; border-radius: 13px; background: var(--rail); transition: background .15s; pointer-events: none; }
+.switch span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--alu); transition: transform .15s; }
+.switch input:checked + span { background: var(--ink); }
+.switch input:checked + span::after { transform: translateX(20px); }
+.switch input:focus-visible + span { outline: 3px solid var(--signal); outline-offset: 2px; }
+
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg label {
+  position: relative; display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 12px; border: 1px solid var(--rail); border-radius: 3px; cursor: pointer;
+  font-weight: 500; font-size: 15px;
+}
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.seg label:has(input:checked) { background: var(--ink); color: var(--alu); border-color: var(--ink); }
+.seg label:has(input:focus-visible) { outline: 3px solid var(--signal); outline-offset: 2px; }
+
+.reset-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 6px; border-top: 2px solid var(--ink); }
+.reset-row p { margin: 0; font-size: 14px; color: var(--ink-faint); }
+
+button.btn {
+  font: 600 16px/1 "Barlow", sans-serif;
+  padding: 12px 18px; border-radius: 3px; cursor: pointer;
+  border: 1.5px solid var(--ink); background: transparent; color: var(--ink);
+}
+button.btn:hover { background: var(--ink); color: var(--alu); }
+button.btn.primary { background: var(--signal); border-color: var(--signal); color: #1F2427; }
+button.btn.primary:hover { filter: brightness(1.06); background: var(--signal); color: #1F2427; }
+button.btn:disabled { opacity: .45; cursor: default; }
+button.btn.small { padding: 8px 12px; font-size: 14px; }
+
+/* ---------------------------------------------------------------- export */
+.export { padding: 56px 0 40px; }
+.ways { display: grid; gap: 0; border-top: 2px solid var(--ink); }
+.way { display: grid; gap: 14px 40px; padding: 26px 0 30px; border-bottom: 1px solid var(--line); }
+@media (min-width: 900px) { .way { grid-template-columns: 300px minmax(0, 1fr); } }
+.way h3 { margin: 0; font: 700 28px/1.05 "Barlow Condensed", sans-serif; }
+.way .why { margin: 8px 0 0; color: var(--ink-soft); font-size: 15.5px; }
+.way ol, .way ul { margin: 0 0 12px; padding-left: 20px; }
+.way li { margin: 4px 0; }
+.cmd {
+  position: relative; margin: 0 0 12px;
+  background: var(--code-bg); border-radius: 4px;
+  padding: 14px 16px; padding-right: 92px;
+  overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+  line-height: 1.5;
+}
+.cmd code { font-size: 14px; }
+.copy { position: absolute; top: 8px; right: 8px; }
+.build-out { margin-top: 12px; font-size: 15px; }
+.build-out[data-state="error"] { color: var(--error); }
+.build-out pre { max-height: 180px; overflow: auto; background: var(--code-bg); padding: 10px 12px; border-radius: 4px; color: var(--ink-soft); font-size: 12.5px; white-space: pre-wrap; }
+.notice { border-left: 3px solid var(--signal); padding: 4px 0 4px 14px; margin: 0 0 14px; color: var(--ink-soft); font-size: 15.5px; }
+
+/* ---------------------------------------------------------------- reference */
+.ref { padding: 24px 0 72px; }
+.ref-grid { display: grid; gap: 28px 48px; }
+@media (min-width: 900px) { .ref-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.ref h3 { margin: 0 0 6px; font: 700 24px/1.1 "Barlow Condensed", sans-serif; }
+.ref p { margin: 0 0 8px; color: var(--ink-soft); font-size: 15.5px; max-width: 46ch; }
+.ref dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; font-size: 15.5px; }
+.ref dt { color: var(--ink-soft); }
+.ref dd { margin: 0; font-weight: 600; }
+footer a { color: inherit; }
+footer { padding: 20px 0 32px; border-top: 1px solid var(--line); color: var(--ink-faint); font-size: 14px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="masthead">
+    <span class="brand">DORMANT AUDIO</span>
+    <nav aria-label="Page sections">
+      <a href="#bench">Adjust</a>
+      <a href="#export">Get the STL</a>
+      <a href="#reference">Reference</a>
+      <a href="https://github.com/marcja/eurorack-clip">GitHub ↗</a>
+    </nav>
+  </header>
+
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-grid">
+      <div>
+        <h1 id="hero-title">Keep your cables in line.</h1>
+        <p class="lede">This page builds a 3D-printable clip that holds patch cables against your Eurorack panels. It mounts on the rail screws you already have. Choose a bridge or a hook, set the span, check the drawing, then export the STL for your slicer.</p>
+      </div>
+      <div class="hp-dial" id="hp-dial">
+        <div class="clip-pick" role="group" aria-label="Clip type">
+          <button type="button" data-clip="bridge" aria-pressed="true">Bridge</button>
+          <button type="button" data-clip="hook" aria-pressed="false">Hook</button>
+        </div>
+        <div class="hp-readout" aria-live="polite">
+          <span class="hp-big" id="hp-big">8</span>
+          <span class="hp-unit" id="hp-unit">HP</span>
+          <span class="hp-mm" id="hp-mm"></span>
+        </div>
+        <div class="hp-controls">
+          <button class="step" type="button" id="hp-dec" aria-label="One HP shorter">−</button>
+          <label class="visually-hidden" for="hp-range">Bridge span in HP</label>
+          <input type="range" id="hp-range" min="8" max="24" step="1">
+          <button class="step" type="button" id="hp-inc" aria-label="One HP longer">+</button>
+        </div>
+      </div>
+    </div>
+    <div class="case-row">
+      <svg id="case-svg" role="img" aria-label="Your clip shown on the bottom rail of a case, between modules, with cables held under it"></svg>
+      <p class="case-caption" id="case-caption"></p>
+    </div>
+  </section>
+
+  <section class="bench" id="bench" aria-labelledby="bench-title">
+    <div class="section-head">
+      <h2 id="bench-title">Adjust the clip</h2>
+      <p>Every setting from the model, in the same groups as OpenSCAD's Customizer. Point at a setting or tab to it, and the drawing marks in yellow the part it changes.</p>
+    </div>
+    <div class="bench-grid">
+      <div class="sheet" id="sheet">
+        <div class="sheet-status" id="status" aria-live="polite"></div>
+        <div class="views" id="views">
+          <figure class="view"><svg id="v-profile" role="img" aria-label="Side profile of the clip"></svg><figcaption><b>Profile</b>, as it lies on the bed and on the panel</figcaption></figure>
+          <figure class="view"><svg id="v-top" role="img" aria-label="The clip seen from above"></svg><figcaption><b>Top</b>, as seen in the case</figcaption></figure>
+        </div>
+        <p class="sheet-note">Both views share one scale, in millimetres. Dashed lines are hidden edges: bores, seats under a rim, and the seat on the far side. The drawing follows the model's layout rules; OpenSCAD makes the final shape.</p>
+      </div>
+      <form class="controls" id="controls" autocomplete="off" onsubmit="return false"></form>
+    </div>
+  </section>
+
+  <section class="export" id="export" aria-labelledby="export-title">
+    <div class="section-head">
+      <h2 id="export-title">Get the STL</h2>
+      <p>Pick whichever suits you. All three give the same file, because they all run <code>eurorack_clip.scad</code> with the settings above.</p>
+    </div>
+    <div class="ways">
+      <div class="way">
+        <div>
+          <h3>Build it here</h3>
+          <p class="why">This runs OpenSCAD in your browser. The first build downloads about 11 MB; after that a clip takes a few seconds.</p>
+        </div>
+        <div>
+          <p class="notice" id="serve-notice" hidden>Your browser won't let a page opened from disk read the model file. In the repo folder, run <code>python3 -m http.server</code>, then open <a href="http://localhost:8000/configurator.html">localhost:8000/configurator.html</a>. Your settings move with the link.</p>
+          <button class="btn primary" type="button" id="build">Build and download STL</button>
+          <div class="build-out" id="build-out" aria-live="polite"></div>
+        </div>
+      </div>
+      <div class="way">
+        <div>
+          <h3>Run one command</h3>
+          <p class="why">This needs OpenSCAD on your computer (<code>brew install openscad</code>). It's the most reliable way. Run it from the repo folder.</p>
+        </div>
+        <div>
+          <pre class="cmd"><code id="cmd"></code><button class="btn small copy" type="button" data-copy="cmd">Copy</button></pre>
+          <p class="why" id="cmd-note"></p>
+        </div>
+      </div>
+      <div class="way">
+        <div>
+          <h3>Open it in the Customizer</h3>
+          <p class="why">This saves your settings as a preset that you can open in OpenSCAD and keep adjusting there.</p>
+        </div>
+        <div>
+          <ol>
+            <li>Download the preset, and save it next to <code>eurorack_clip.scad</code> as <code>eurorack_clip.json</code>.</li>
+            <li>Open <code>eurorack_clip.scad</code>, choose <b>Window → Customizer</b>, and pick <b id="preset-name"></b> from the preset menu.</li>
+            <li>Press F6 to render, then F7 to export the STL.</li>
+          </ol>
+          <button class="btn" type="button" id="dl-preset">Download preset</button>
+          <p class="why" style="margin-top:14px">From the command line, the same preset works with:</p>
+          <pre class="cmd"><code id="cmd-preset"></code><button class="btn small copy" type="button" data-copy="cmd-preset">Copy</button></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="ref" id="reference" aria-labelledby="ref-title">
+    <div class="section-head"><h2 id="ref-title">Reference</h2></div>
+    <div class="ref-grid">
+      <div>
+        <h3>Where the numbers come from</h3>
+        <dl>
+          <dt>1 HP</dt><dd>5.08 mm (Doepfer A-100)</dd>
+          <dt>Bridge outer holes</dt><dd>HP × 5.08 mm apart</dd>
+          <dt>8 / 10 / 12 HP</dt><dd>40.64 / 50.80 / 60.96 mm</dd>
+          <dt>Screws</dt><dd>M3 rail screws</dd>
+          <dt>Body / land</dt><dd>2.8 / 1.5 mm</dd>
+          <dt>Bore / seat</dt><dd>Ø3.4 / Ø5.6 mm</dd>
+        </dl>
+        <p style="margin-top:10px">The shapes are reconstructed from photos of ADDAC's metal 0040 and 0041 clips, scaled from their 8 HP span and thickened for PETG.</p>
+      </div>
+      <div>
+        <h3>Will the screw still reach?</h3>
+        <p>The clip sits on top of the module's panel, so the rail screw has to pass through both. What's left to go into the rail thread is the screw length below its washer, minus the land, the panel and any gap behind the panel.</p>
+        <p>With 7 mm Befaco Knurlies and the 1.5 mm land, that leaves 3.5 mm through a 2 mm panel and 2.5 mm through a 3 mm panel. That's why the clip is thin under the washer and thick everywhere else.</p>
+      </div>
+      <div>
+        <h3>Before you print</h3>
+        <p>The STL comes out on its side: the bent profile lies flat on the bed, so the perimeters run round the bends and only the short hole roofs bridge. Keep that orientation.</p>
+        <p>Print one 8 HP bridge first and check it on your case. The README has PETG Basic settings for the X2D on a Cool Plate SuperTack.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>Made from <code>eurorack_clip.scad</code>. Shapes after ADDAC's 0040 and 0041 clips, reconstructed from photos; not affiliated with ADDAC System.<br>© 2026 Marc Jacobs. Released under the <a href="https://github.com/marcja/eurorack-clip/blob/main/LICENSE">MIT License</a>.</footer>
+</div>
+
+<script>
+"use strict";
+// ======================================================================
+// Parameters. Mirror of the Customizer section of eurorack_clip.scad.
+// hl: which drawing feature lights up while the setting has focus.
+// when: the setting only applies if this returns true.
+// ======================================================================
+const isBridge = p => p.clip === "bridge";
+const isHook = p => p.clip === "hook";
+const mounts = p => p.mount_style !== "flat";
+const PARAMS = [
+  { group: "Clip", intro: "Which clip, and for the bridge, how far apart its feet are." },
+  { key: "clip", type: "enum", def: "bridge", label: "Clip", hl: "clip", options: ["bridge", "hook"],
+    optHelp: {
+      bridge: "A flat-topped arch on two rail screws. Cables run under the crown. A third hole in the crown lets you mount it upside down.",
+      hook: "One rail screw, a crown and a tip that slopes back down. Cables slide in under the tip."
+    } },
+  { key: "hp", type: "int", min: 8, max: 24, step: 1, def: 8, unit: "HP", label: "Span", hl: "span", when: isBridge,
+    help: "The distance between the two outer holes, in HP (5.08 mm each). Pick two module screws this far apart. You can also set it with the big dial at the top." },
+
+  { group: "Body", intro: "The bent strip itself. It stays thick where it bends and gets thin only under each screw." },
+  { key: "thickness", type: "num", min: 1.2, max: 4, step: 0.1, def: 2.8, unit: "mm", label: "Thickness", hl: "body",
+    help: "Strip thickness. 2.8 mm is the printed and tested body; 3.6 mm (with a 2.2 mm bend radius) is a stiffer option." },
+  { key: "bend_radius", type: "num", min: 0.3, max: 4, step: 0.1, def: 1.5, unit: "mm", label: "Bend radius", hl: "bend",
+    help: "The inside radius of every bend. Rounded roots spread the load instead of concentrating it in a sharp corner. On short segments it is reduced so neighbouring bends don't overlap." },
+  { key: "width", type: "num", min: 6, max: 16, step: 0.5, def: 8, unit: "mm", label: "Strip width", hl: "width",
+    help: "How wide the strip is. The clip prints on its side, so this is also the print height." },
+  { key: "height", type: "num", min: 5, max: 20, step: 0.5, def: 10, unit: "mm", label: "Crown height", hl: "height",
+    help: "Clearance under the crown, measured up from the panel. It sets how many cables fit underneath." },
+
+  { group: "Shape", intro: "Lengths of the straight parts, measured horizontally." },
+  { key: "foot", type: "num", min: 6, max: 20, step: 0.5, def: 10, unit: "mm", label: "Foot", hl: "shape",
+    help: "Length of each flat foot. The screw sits in the middle of it." },
+  { key: "slope", type: "num", min: 3, max: 15, step: 0.5, def: 7, unit: "mm", label: "Ramp", hl: "shape",
+    help: "Horizontal run of each ramp between foot and crown. Shorter makes it steeper." },
+  { key: "hook_crown", type: "num", min: 6, max: 30, step: 0.5, def: 14, unit: "mm", label: "Hook crown", hl: "hook", when: isHook,
+    help: "Length of the hook's flat top." },
+  { key: "hook_tip", type: "num", min: 4, max: 25, step: 0.5, def: 12, unit: "mm", label: "Hook tip", hl: "hook", when: isHook,
+    help: "Horizontal run of the tip that slopes back down toward the panel." },
+  { key: "hook_gap", type: "num", min: 0, max: 15, step: 0.5, def: 3, unit: "mm", label: "Tip gap", hl: "hook", when: isHook,
+    help: "Nominal gap between the end of the tip and the panel. Smaller holds cables more firmly; it must stay at least 1 mm below the crown height." },
+
+  { group: "Mounting", intro: "How each screw seats. The land under the washer is thinner than the body, so a standard rail screw still reaches the thread." },
+  { key: "mount_style", type: "enum", def: "recessed", label: "Seat", hl: "seat", options: ["recessed", "saddle", "flat"],
+    optHelp: {
+      recessed: "A flat-bottomed round seat with a rim of full-thickness strip around it. This is the printed and tested style.",
+      saddle: "A flat land straight across the strip, with smooth S-shaped shoulders back up to full thickness. Open at the sides, so the head is easy to reach.",
+      flat: "No seat: the washer sits on the full body thickness. Simplest, but it costs the screw the most reach."
+    } },
+  { key: "hole_diameter", type: "num", min: 2.8, max: 4.5, step: 0.1, def: 3.4, unit: "mm", label: "Hole diameter", hl: "hole",
+    help: "Through-hole for an M3 screw. 3.4 mm leaves a little room for the hole printing slightly small on its side." },
+  { key: "land_thickness", type: "num", min: 0.8, max: 4, step: 0.1, def: 1.5, unit: "mm", label: "Land", hl: "seat", when: mounts,
+    help: "Plastic left under the washer. Every 0.1 mm you take off here gives the screw 0.1 mm more thread." },
+  { key: "seat_diameter", type: "num", min: 4, max: 9, step: 0.1, def: 5.6, unit: "mm", label: "Seat diameter", hl: "seat", when: mounts,
+    help: "Flat diameter of the seat. 5.6 mm fits a 5 mm screw head or washer with 0.3 mm to spare all round." },
+  { key: "saddle_shoulder", type: "num", min: 0.5, max: 5, step: 0.25, def: 2, unit: "mm", label: "Saddle shoulder", hl: "seat", when: p => p.mount_style === "saddle",
+    help: "Run of each S-shaped shoulder from the land back up to full thickness. Where a shoulder would leave a sliver at the end of a foot, the land runs straight out instead." },
+  { key: "center_hole", type: "bool", def: true, label: "Reversible", hl: "hole", when: isBridge,
+    help: "Adds a hole in the crown with its seat on the underside, so the bridge can also be screwed down upside down, by its middle." },
+
+  { group: "Hardware", intro: "Only used to report how much screw is left to reach the rail thread. It doesn't change the shape." },
+  { key: "screw_reach", type: "num", min: 3, max: 16, step: 0.5, def: 7, unit: "mm", label: "Screw length", hl: "hw",
+    help: "Screw length below the seated washer. Befaco Knurlies measure 7 mm." },
+  { key: "panel_thickness", type: "num", min: 1, max: 4, step: 0.5, def: 2, unit: "mm", label: "Panel thickness", hl: "hw",
+    help: "The module panel the clip sits on. Most are 2 mm; some are 3 mm." },
+  { key: "rail_recess", type: "num", min: 0, max: 5, step: 0.5, def: 0, unit: "mm", label: "Rail recess", hl: "hw",
+    help: "Any gap between the back of the panel and where the rail thread starts. Zero for threaded strips that the panel sits flush on." },
+
+  { group: "Printer", intro: "Used only to check that the clip fits." },
+  { key: "bed_x", type: "num", min: 100, max: 400, step: 0.5, def: 256, unit: "mm", label: "Bed width", hl: "", noRange: true,
+    help: "256 mm for the X2D. Even a 24 HP bridge is only about 132 mm long." },
+  { key: "bed_y", type: "num", min: 100, max: 400, step: 0.5, def: 256, unit: "mm", label: "Bed depth", hl: "", noRange: true,
+    help: "The clip can lie in either direction, so the larger of the two counts." },
+];
+const P_LIST = PARAMS.filter(p => p.key);
+const P_BY = Object.fromEntries(P_LIST.map(p => [p.key, p]));
+const DEFAULTS = Object.fromEntries(P_LIST.map(p => [p.key, p.def]));
+
+// Constants from the [Hidden] section of the .scad.
+const HP_MM = 5.08, FILLET_CAP = 0.38, ARC_STEPS = 16, SEAT_FLARE_MAX = 0.4, SADDLE_MIN_LIP = 1;
+// Doepfer A-100 panel constants, used only by the case drawing.
+const PANEL_H = 128.5, HOLE_EDGE_Y = 3.0, HOLE_EDGE_X = 7.5;
+
+let state = { ...DEFAULTS };
+
+// ======================================================================
+// Geometry. A JS mirror of the layout rules in eurorack_clip.scad.
+// Model coordinates: x along the clip, y up from the underside of the feet.
+// ======================================================================
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1]];
+const add = (a, b) => [a[0] + b[0], a[1] + b[1]];
+const mul = (a, k) => [a[0] * k, a[1] * k];
+const len2 = a => Math.hypot(a[0], a[1]);
+const unit = a => mul(a, 1 / len2(a));
+const lnormal = u => [-u[1], u[0]];
+const cross2 = (a, b) => a[0] * b[1] - a[1] * b[0];
+const deg = Math.PI / 180;
+
+function geometry(p) {
+  const bridge = isBridge(p);
+  const t = p.thickness;
+  const span = p.hp * HP_MM;
+  const L = bridge ? span + p.foot : p.foot + p.slope + p.hook_crown + p.hook_tip;
+  const H = p.height + t;
+  const mounting = mounts(p);
+  const land = mounting ? Math.min(p.land_thickness, t) : t;
+  const minSpan = p.foot + 2 * p.slope +
+    (mounting ? Math.max(p.seat_diameter + 2 * p.saddle_shoulder + 2, p.foot + 2) : p.hole_diameter + 5);
+  const minHp = Math.ceil(minSpan / HP_MM - 1e-9);
+
+  // Centreline corners, raised by t/2 (feet underside at y = 0).
+  const raw = bridge
+    ? [[0, 0], [p.foot, 0], [p.foot + p.slope, p.height], [L - p.foot - p.slope, p.height], [L - p.foot, 0], [L, 0]]
+    : [[0, 0], [p.foot, 0], [p.foot + p.slope, p.height], [p.foot + p.slope + p.hook_crown, p.height], [L, p.hook_gap]];
+  const corners = raw.map(v => [v[0], v[1] + t / 2]);
+
+  // Bends as arcs: centreline radius bend_radius + t/2, capped per segment.
+  let minInside = Infinity;
+  const bendTangents = [];
+  const path = [[corners[0], lnormal(unit(sub(corners[1], corners[0])))]];
+  for (let i = 1; i < corners.length - 1; i++) {
+    const a = corners[i - 1], b = corners[i], c = corners[i + 1];
+    const u1 = unit(sub(b, a)), u2 = unit(sub(c, b));
+    const theta = Math.acos(Math.max(-1, Math.min(1, u1[0] * u2[0] + u1[1] * u2[1])));
+    const s = cross2(u1, u2) > 0 ? 1 : -1;
+    const d = Math.min((p.bend_radius + t / 2) * Math.tan(theta / 2), FILLET_CAP * len2(sub(b, a)), FILLET_CAP * len2(sub(c, b)));
+    const r = d / Math.tan(theta / 2);
+    minInside = Math.min(minInside, r - t / 2);
+    const p0 = sub(b, mul(u1, d));
+    const ctr = add(p0, mul(lnormal(u1), s * r));
+    const a0 = Math.atan2(p0[1] - ctr[1], p0[0] - ctr[0]);
+    for (let k = 0; k <= ARC_STEPS; k++) {
+      const ang = a0 + s * theta * k / ARC_STEPS;
+      const pt = add(ctr, [r * Math.cos(ang), r * Math.sin(ang)]);
+      path.push([pt, mul(sub(ctr, pt), s / r)]);
+    }
+    bendTangents.push(p0[0], add(b, mul(u2, d))[0]);
+  }
+  const last = corners[corners.length - 1];
+  path.push([last, lnormal(unit(sub(last, corners[corners.length - 2])))]);
+  const outline = [...path.map(e => add(e[0], mul(e[1], t / 2))),
+                   ...path.slice().reverse().map(e => sub(e[0], mul(e[1], t / 2)))];
+  const endR = Math.min(0.55, t / 4);
+  const en = path[path.length - 1][1], eu = [en[1], -en[0]];
+  const outlineLen = Math.max(...[-1, 1].map(k => add(last, sub(mul(en, k * (t / 2 - endR)), mul(eu, endR)))[0] + endR));
+
+  // Screw sites: { x, rev }. rev = the bridge's centre site, seated from below.
+  const sites = bridge
+    ? [{ x: L / 2 - span / 2, rev: false }, ...(p.center_hole ? [{ x: L / 2, rev: true }] : []), { x: L / 2 + span / 2, rev: false }]
+    : [{ x: p.foot / 2, rev: false }];
+  const flare = Math.min(SEAT_FLARE_MAX, (t - land) * 0.4, Math.max(0, (p.width - p.seat_diameter - 1.6) / 2));
+  const saddleReach = p.seat_diameter / 2 + p.saddle_shoulder + SADDLE_MIN_LIP;
+  for (const s of sites) { s.openL = s.x < saddleReach; s.openR = L - s.x < saddleReach; }
+
+  const errors = [];
+  if (bridge && p.hp < minHp) errors.push(`${p.hp} HP leaves no room on the crown; with these settings the minimum is ${minHp} HP.`);
+  if (mounting && p.land_thickness > t) errors.push(`The land (${fmt(p.land_thickness)} mm) can't be thicker than the body (${fmt(t)} mm).`);
+  if (mounting && p.foot < p.seat_diameter + 2) errors.push(`The foot must be at least the seat diameter + 2 = ${fmt(p.seat_diameter + 2)} mm.`);
+  if (mounting && p.width < p.seat_diameter + 2.4) errors.push(`The strip must be at least the seat diameter + 2.4 = ${fmt(p.seat_diameter + 2.4)} mm wide.`);
+  if (p.hole_diameter >= (mounting ? p.seat_diameter : p.width) - 0.8) errors.push("The hole is too big for the seat.");
+  if (!bridge && p.hook_gap > p.height - 1) errors.push(`The tip gap must be at most crown height − 1 = ${fmt(p.height - 1)} mm.`);
+  if (L > Math.max(p.bed_x, p.bed_y)) errors.push(`The clip is ${fmt(L)} mm long, more than the bed.`);
+  if (!(minInside > 0)) errors.push("The segments are too short for this thickness: the inside of a bend would fold over.");
+
+  const reach = p.screw_reach - land - p.panel_thickness - p.rail_recess;
+  return { bridge, t, span, L, H, mounting, land, minHp, corners, path, outline, outlineLen, bendTangents,
+           sites, flare, reach, errors };
+}
+
+// ---------------------------------------------------------------- formatting
+function fmt(n, d = 2) { return String(Number((+n).toFixed(d))); }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+function dimH(x1, x2, y, label, cls, ext = 0, extTo = null) {
+  const tk = 1.2;
+  const exts = extTo === null ? "" : `<line class="d-dim" x1="${fmt(x1, 3)}" y1="${fmt(extTo, 3)}" x2="${fmt(x1, 3)}" y2="${fmt(y, 3)}"/><line class="d-dim" x1="${fmt(x2, 3)}" y1="${fmt(extTo, 3)}" x2="${fmt(x2, 3)}" y2="${fmt(y, 3)}"/>`;
+  return `<g class="dim ${cls}">${exts}<line class="d-dim" x1="${fmt(x1, 3)}" y1="${fmt(y, 3)}" x2="${fmt(x2, 3)}" y2="${fmt(y, 3)}"/>` +
+    `<line class="d-dim" x1="${fmt(x1, 3)}" y1="${fmt(y - tk, 3)}" x2="${fmt(x1, 3)}" y2="${fmt(y + tk, 3)}"/><line class="d-dim" x1="${fmt(x2, 3)}" y1="${fmt(y - tk, 3)}" x2="${fmt(x2, 3)}" y2="${fmt(y + tk, 3)}"/>` +
+    `<text class="d-dimtext" x="${fmt((x1 + x2) / 2 + ext, 3)}" y="${fmt(y - 1, 3)}" text-anchor="middle">${esc(label)}</text></g>`;
+}
+function dimV(x, y1, y2, label, cls, side = -1) {
+  const tk = 1.2;
+  const tx = x + side * 1.3;
+  return `<g class="dim ${cls}"><line class="d-dim" x1="${fmt(x, 3)}" y1="${fmt(y1, 3)}" x2="${fmt(x, 3)}" y2="${fmt(y2, 3)}"/>` +
+    `<line class="d-dim" x1="${fmt(x - tk, 3)}" y1="${fmt(y1, 3)}" x2="${fmt(x + tk, 3)}" y2="${fmt(y1, 3)}"/><line class="d-dim" x1="${fmt(x - tk, 3)}" y1="${fmt(y2, 3)}" x2="${fmt(x + tk, 3)}" y2="${fmt(y2, 3)}"/>` +
+    `<text class="d-dimtext" transform="translate(${fmt(tx, 3)} ${fmt((y1 + y2) / 2, 3)}) rotate(-90)" text-anchor="middle">${esc(label)}</text></g>`;
+}
+
+// ---------------------------------------------------------------- shapes
+// Model (x, y up) to profile SVG (y down).
+const P = (x, y, H) => `${fmt(x, 3)},${fmt(H - y, 3)}`;
+
+function bez(p0, p1, p2, p3, u) {
+  const v = 1 - u;
+  return [0, 1].map(k => v * v * v * p0[k] + 3 * v * v * u * p1[k] + 3 * v * u * u * p2[k] + u * u * u * p3[k]);
+}
+// Saddle cutter outline about (0, 0), opening up (+y), as in saddle_2d().
+function saddlePts(p, g, s) {
+  const fl = p.seat_diameter / 2, run = p.saddle_shoulder, dp = g.t - g.land, far = fl + run + 2, top = g.H + 4, n = 16;
+  const left = s.openL ? [[-far, top], [-far, 0]]
+    : [[-fl - run, top], ...Array.from({ length: n + 1 }, (_, i) => bez([-fl - run, dp], [-fl - run / 2, dp], [-fl - run / 2, 0], [-fl, 0], i / n))];
+  const right = s.openR ? [[far, 0], [far, top]]
+    : [...Array.from({ length: n + 1 }, (_, i) => bez([fl, 0], [fl + run / 2, 0], [fl + run / 2, dp], [fl + run, dp], i / n)), [fl + run, top]];
+  return [...left, ...right];
+}
+// Site to model transform: floor height and which way the seat opens.
+const seatFloor = (g, s) => s.rev ? g.H - g.land : g.land;
+const toModel = (g, s, q) => [s.x + q[0], seatFloor(g, s) + (s.rev ? -q[1] : q[1])];
+
+// ---------------------------------------------------------------- views
+const PAD = { l: 9, r: 9, t: 9, b: 5 };
+
+function profileSVG(p, g) {
+  const H = g.H, t = g.t;
+  const body = `<polygon class="d-plate hl hl-body hl-shape hl-clip" points="${g.outline.map(q => P(q[0], q[1], H)).join(" ")}"/>`;
+  // Bend arcs highlighted as short bands along the outline.
+  const bends = [];
+  for (let i = 0; i < g.bendTangents.length; i += 2) {
+    const x0 = g.bendTangents[i], x1 = g.bendTangents[i + 1];
+    const pts = g.path.filter(e => e[0][0] >= Math.min(x0, x1) - 1e-6 && e[0][0] <= Math.max(x0, x1) + 1e-6);
+    if (pts.length > 1) bends.push(`<polygon class="hl hl-bend" fill="transparent" points="${[...pts.map(e => add(e[0], mul(e[1], t / 2))), ...pts.slice().reverse().map(e => sub(e[0], mul(e[1], t / 2)))].map(q => P(q[0], q[1], H)).join(" ")}"/>`);
+  }
+  const cuts = [], hidden = [];
+  for (const s of g.sites) {
+    const yb = s.rev ? p.height : 0, yt = s.rev ? H : t;
+    // through-bore: hidden edges
+    hidden.push(`<path class="d-hidden hl-hole" d="M${P(s.x - p.hole_diameter / 2, yb, H)}V${fmt(H - yt, 3)}M${P(s.x + p.hole_diameter / 2, yb, H)}V${fmt(H - yt, 3)}"/>`);
+    if (!g.mounting || g.land >= t - 0.001) continue;
+    if (p.mount_style === "saddle") {
+      cuts.push(`<polygon class="d-hole" points="${saddlePts(p, g, s).map(q => toModel(g, s, q)).map(q => P(q[0], q[1], H)).join(" ")}"/>`);
+      const fl = p.seat_diameter / 2;
+      const a = toModel(g, s, [-fl, 0]), b = toModel(g, s, [fl, 0]);
+      hidden.push(`<line class="d-hidden hl-seat" x1="${fmt(a[0], 3)}" y1="${fmt(H - a[1], 3)}" x2="${fmt(b[0], 3)}" y2="${fmt(H - b[1], 3)}"/>`);
+    } else {
+      const r = p.seat_diameter / 2, f = g.flare;
+      const fixed = [[-r - f, g.t - g.land], [-r - f, f], [-r, 0], [r, 0], [r + f, f], [r + f, g.t - g.land]].map(q => toModel(g, s, q));
+      hidden.push(`<polyline class="d-hidden hl-seat" points="${fixed.map(q => P(q[0], q[1], H)).join(" ")}"/>`);
+    }
+  }
+  // Dimensions, in SVG coordinates (model y = 0, the panel, is at SVG y = H).
+  const dims = [];
+  const topY = -PAD.t + 3, shapeY = -PAD.t + 7.5;
+  dims.push(dimH(0, g.outlineLen, topY, `${fmt(g.outlineLen)} mm`, "always"));
+  dims.push(dimV(-5, 0, H, `${fmt(H)}`, "always"));
+  dims.push(dimH(0, p.foot, shapeY, fmt(p.foot), "dim-shape", 0, H - t));
+  dims.push(dimH(p.foot, p.foot + p.slope, shapeY, fmt(p.slope), "dim-shape", 0, H - t));
+  if (g.bridge) {
+    const xs = [g.sites[0].x, g.sites[g.sites.length - 1].x];
+    dims.push(dimH(xs[0], xs[1], H + 3.5, `${p.hp} HP · ${fmt(g.span)} mm`, "dim-span always", 0, H));
+    dims.push(dimV(g.L / 2 + 6, H - p.height, H, fmt(p.height), "dim-height", 1));
+    dims.push(dimV(g.L / 2 - 5, 0, t, fmt(t, 1), "dim-body"));
+  } else {
+    const c0 = p.foot + p.slope, c1 = c0 + p.hook_crown;
+    dims.push(dimV((c0 + c1) / 2 + 2, H - p.height, H, fmt(p.height), "dim-height", 1));
+    dims.push(dimV((c0 + c1) / 2 - 3, 0, t, fmt(t, 1), "dim-body"));
+    dims.push(dimV(g.L + 3, H - p.hook_gap, H, fmt(p.hook_gap), "dim-hook", 1));
+    dims.push(dimH(c0, c1, H + 3.5, fmt(p.hook_crown), "dim-hook", 0, H - p.height));
+    dims.push(dimH(c1, g.L, H + 3.5, fmt(p.hook_tip), "dim-hook", 0, H - p.hook_gap));
+  }
+  const s0 = g.sites[0];
+  if (g.mounting) dims.push(dimV(s0.x + p.seat_diameter / 2 + 2.2, H - g.land, H, fmt(g.land, 1), "dim-seat", 1));
+  const panel = `<line class="d-panel" x1="${fmt(-PAD.l + 2, 3)}" x2="${fmt(g.L + PAD.r - 2, 3)}" y1="${fmt(H, 3)}" y2="${fmt(H, 3)}"/>`;
+  return {
+    vb: [-PAD.l, -PAD.t, g.L + PAD.l + PAD.r, H + PAD.t + PAD.b + 3],
+    body: panel + body + bends.join("") + cuts.join("") + hidden.join("") + dims.join("")
+  };
+}
+
+function topSVG(p, g) {
+  const W = p.width, zc = W / 2;
+  const parts = [`<rect class="d-plate hl hl-width hl-clip hl-shape hl-body" x="0" y="0" width="${fmt(g.L, 3)}" height="${fmt(W, 3)}"/>`];
+  // Bend lines across the strip (tangent edges of each bend).
+  for (let i = 0; i < g.bendTangents.length; i += 2) {
+    const x0 = g.bendTangents[i], x1 = g.bendTangents[i + 1];
+    parts.push(`<rect class="hl hl-bend" fill="transparent" x="${fmt(Math.min(x0, x1), 3)}" y="0" width="${fmt(Math.abs(x1 - x0), 3)}" height="${fmt(W, 3)}"/>`);
+    for (const x of [x0, x1]) parts.push(`<line class="d-bend hl-bend" x1="${fmt(x, 3)}" x2="${fmt(x, 3)}" y1="0" y2="${fmt(W, 3)}"/>`);
+  }
+  for (const s of g.sites) {
+    const cut = g.mounting && g.land < g.t - 0.001;
+    if (cut && !s.rev) {
+      if (p.mount_style === "saddle") {
+        const fl = p.seat_diameter / 2, run = p.saddle_shoulder;
+        const x0 = s.openL ? 0 : s.x - fl - run, x1 = s.openR ? g.L : s.x + fl + run;
+        parts.push(`<rect class="d-seat hl hl-seat" x="${fmt(x0, 3)}" y="0" width="${fmt(x1 - x0, 3)}" height="${fmt(W, 3)}"/>`);
+        for (const x of [s.x - fl, s.x + fl]) parts.push(`<line class="d-bend" x1="${fmt(x, 3)}" x2="${fmt(x, 3)}" y1="0" y2="${fmt(W, 3)}"/>`);
+      } else {
+        parts.push(`<circle class="d-seat hl hl-seat" cx="${fmt(s.x, 3)}" cy="${fmt(zc, 3)}" r="${fmt(p.seat_diameter / 2 + g.flare, 3)}"/>`);
+      }
+    }
+    if (cut && s.rev) {
+      if (p.mount_style === "saddle") {
+        const fl = p.seat_diameter / 2, run = p.saddle_shoulder;
+        for (const x of [s.x - fl - run, s.x + fl + run]) parts.push(`<line class="d-hidden hl-seat" x1="${fmt(x, 3)}" x2="${fmt(x, 3)}" y1="0" y2="${fmt(W, 3)}"/>`);
+      } else {
+        parts.push(`<circle class="d-hidden hl-seat" cx="${fmt(s.x, 3)}" cy="${fmt(zc, 3)}" r="${fmt(p.seat_diameter / 2 + g.flare, 3)}"/>`);
+      }
+    }
+    parts.push(`<circle class="d-hole hl hl-hole" cx="${fmt(s.x, 3)}" cy="${fmt(zc, 3)}" r="${fmt(p.hole_diameter / 2, 3)}"/>`);
+  }
+  const s0 = g.sites[0];
+  const dims = [
+    dimV(-5, 0, W, fmt(W, 1), "always dim-width"),
+    dimH(s0.x - p.hole_diameter / 2, s0.x + p.hole_diameter / 2, W + 3, `Ø${fmt(p.hole_diameter, 1)}`, "dim-hole", 0, zc),
+  ];
+  if (g.mounting) dims.push(dimH(s0.x - p.seat_diameter / 2, s0.x + p.seat_diameter / 2, -2.5, `Ø${fmt(p.seat_diameter, 1)}`, "dim-seat"));
+  return { vb: [-PAD.l, -PAD.t + 3, g.L + PAD.l + PAD.r, W + PAD.t + PAD.b], body: parts.join("") + dims.join("") };
+}
+
+// ---------------------------------------------------------------- layout
+function renderViews() {
+  const g = geometry(state);
+  renderStatus(g);
+  const views = [["v-profile", profileSVG(state, g)], ["v-top", topSVG(state, g)]];
+  const box = document.getElementById("views");
+  const sheet = document.getElementById("sheet");
+  const availW = Math.max(240, box.clientWidth - 4);
+  const wide = window.matchMedia("(min-width: 980px)").matches;
+  const chrome = document.getElementById("status").offsetHeight + 120;
+  const availH = wide ? Math.max(260, Math.min(window.innerHeight - 32 - chrome, 640)) : Math.min(window.innerHeight * 0.6, 460);
+  const capH = 26, gap = 18;
+  const [a, b] = views.map(v => v[1].vb);
+  // One scale for both, sized to the longest clip so lengths compare at a glance.
+  const k = Math.max(1, Math.min(availW / Math.max(a[2], b[2]), (availH - 2 * capH - gap) / (a[3] + b[3]), 7));
+  for (const [id, v] of views) {
+    const el = document.getElementById(id);
+    el.setAttribute("viewBox", v.vb.map(n => fmt(n, 3)).join(" "));
+    el.setAttribute("width", fmt(v.vb[2] * k, 1));
+    el.setAttribute("height", fmt(v.vb[3] * k, 1));
+    el.innerHTML = v.body;
+  }
+  sheet.classList.toggle("has-error", g.errors.length > 0);
+}
+
+function renderStatus(g) {
+  const p = state;
+  const bits = [];
+  if (g.errors.length) bits.push(`<span class="warn">${esc(g.errors[0])}</span>`);
+  bits.push(g.bridge
+    ? `<span><b>Bridge, ${p.hp} HP</b>: outer holes ${fmt(g.span)} mm apart</span>`
+    : `<span><b>Hook</b>, one screw</span>`);
+  bits.push(`<span><b>${fmt(g.outlineLen)} × ${fmt(g.H)} × ${fmt(p.width, 1)} mm</b></span>`);
+  bits.push(g.mounting
+    ? `<span>${cap(p.mount_style)} seats, <b>${fmt(g.land, 1)} mm</b> under the washer</span>`
+    : `<span>Flat: ${fmt(g.t, 1)} mm under the washer</span>`);
+  if (g.bridge && p.center_hole) bits.push(`<span>Reversible</span>`);
+  bits.push(g.reach < 1.5
+    ? `<span class="warn">Only ${fmt(g.reach)} mm of screw reaches the rail</span>`
+    : `<span>Screw reach past the panel: <b>${fmt(g.reach)} mm</b></span>`);
+  document.getElementById("status").innerHTML = bits.join("");
+}
+
+// ---------------------------------------------------------------- case row
+// A stretch of case at true size, with the clip on the bottom rail. The
+// bridge's feet replace the rail screws of two modules `hp` HP apart.
+const ROW_HP = 42;
+const NEIGHBOURS = [10, 4, 14, 8, 6, 12, 2, 16, 8, 4, 20, 6];
+function fillSide(total, offset) {
+  const out = []; let left = total, i = offset;
+  while (left > 0) { const n = Math.min(NEIGHBOURS[i++ % NEIGHBOURS.length], left); out.push(n); left -= n; }
+  return out;
+}
+function moduleSVG(x, hpN, seed, skipScrewAt = []) {
+  const w = hpN * HP_MM - 0.3;
+  const parts = [`<rect x="${fmt(x, 3)}" y="0" width="${fmt(w, 3)}" height="${PANEL_H}" fill="var(--module)"/>`];
+  parts.push(`<line x1="${fmt(x + 2, 3)}" y1="12" x2="${fmt(x + w - 2, 3)}" y2="12" stroke="var(--module-ink)" stroke-width=".4" opacity=".6"/>`);
+  const cols = Math.max(1, Math.floor(hpN / 4));
+  const cw = w / cols;
+  const jacks = [];
+  for (let c = 0; c < cols; c++) {
+    const cx = x + cw * (c + 0.5);
+    const big = hpN >= 6 && (seed + c) % 3 !== 0;
+    const r = big ? Math.min(cw * 0.34, 7) : Math.min(cw * 0.26, 4.2);
+    let y = 30 + ((seed * 7 + c * 11) % 9);
+    parts.push(`<circle cx="${fmt(cx, 3)}" cy="${fmt(y, 3)}" r="${fmt(r, 3)}" fill="var(--module-ink)"/>`);
+    parts.push(`<line x1="${fmt(cx, 3)}" y1="${fmt(y - r * 0.85, 3)}" x2="${fmt(cx, 3)}" y2="${fmt(y - r * 0.35, 3)}" stroke="var(--module)" stroke-width=".7"/>`);
+    y += r + 12;
+    const r2 = Math.min(cw * 0.22, 4);
+    parts.push(`<circle cx="${fmt(cx, 3)}" cy="${fmt(y, 3)}" r="${fmt(r2, 3)}" fill="var(--module-ink)"/>`);
+    for (const jy of [96, 110]) {
+      parts.push(`<circle cx="${fmt(cx, 3)}" cy="${jy}" r="2.6" fill="none" stroke="var(--module-ink)" stroke-width="1.1"/><circle cx="${fmt(cx, 3)}" cy="${jy}" r="1.1" fill="var(--module-ink)"/>`);
+    }
+    jacks.push([cx, 110]);
+  }
+  parts.push(screwsSVG(x, w, hpN, "var(--rail-deep)", skipScrewAt));
+  return { svg: parts.join(""), w, jacks };
+}
+function screwsSVG(x, w, hpN, fill, skip = []) {
+  const xs = w < 15 ? [w / 2] : hpN >= 10 ? [HOLE_EDGE_X, HOLE_EDGE_X + (hpN - 3) * HP_MM] : [HOLE_EDGE_X];
+  return xs.flatMap(sx => [HOLE_EDGE_Y, PANEL_H - HOLE_EDGE_Y].map(sy => {
+    if (skip.some(([kx, ky]) => Math.abs(kx - (x + sx)) < 0.01 && ky === sy)) return "";
+    return `<circle cx="${fmt(x + sx, 3)}" cy="${sy}" r="2.6" fill="${fill}"/><path d="M${fmt(x + sx - 1.4, 3)} ${sy}h2.8M${fmt(x + sx, 3)} ${sy - 1.4}v2.8" stroke="var(--alu)" stroke-width=".5" opacity=".7"/>`;
+  })).join("");
+}
+function renderCase() {
+  const p = state, g = geometry(p);
+  const sy = PANEL_H - HOLE_EDGE_Y;              // bottom rail screw line
+  // Modules: [left fill] A (4 HP) [fill] B (6 HP, bridge only) [right fill]
+  const A = 4;
+  const inner = g.bridge ? p.hp + 6 : A + 12;
+  const leftN = Math.max(0, Math.floor((ROW_HP - inner) / 2));
+  const mods = [...fillSide(leftN, 0).map(n => ({ n })), { n: A, a: true },
+                ...(g.bridge ? [...fillSide(p.hp - A, 3).map(n => ({ n })), { n: 6, b: true }] : fillSide(12, 3).map(n => ({ n })))];
+  const used = mods.reduce((s, m) => s + m.n, 0);
+  mods.push(...fillSide(Math.max(0, ROW_HP - used), 5).map(n => ({ n })));
+  let x = 0, seed = 1, ax = 0;
+  for (const m of mods) { m.x = x; if (m.a) ax = x + HOLE_EDGE_X; x += m.n * HP_MM; }
+  const total = x;
+  // The clip's first hole sits on module A's bottom screw.
+  const cx0 = ax - g.sites[0].x;
+  const clipScrews = g.sites.filter(s => !s.rev).map(s => [cx0 + s.x, sy]);
+  const parts = [], jacksUnder = [];
+  for (const m of mods) {
+    const mod = moduleSVG(m.x, m.n, seed++, clipScrews);
+    parts.push(mod.svg);
+    for (const j of mod.jacks) if (j[0] > cx0 + (g.bridge ? g.sites[0].x : p.foot) && j[0] < cx0 + (g.bridge ? g.sites[g.sites.length - 1].x : g.L)) jacksUnder.push(j);
+  }
+  // Cables: from jacks above, down and out under the clip.
+  // Gather them toward the middle of the clip's cable opening.
+  const mid = cx0 + (g.bridge ? g.L / 2 : p.foot + p.slope + (p.hook_crown + p.hook_tip) / 2);
+  const ys = [96, 110];
+  const cables = jacksUnder.flatMap(j => ys.map(y => [j[0], y])).slice(0, 6).map((j, i, all) => {
+    const exitX = mid + (i - (all.length - 1) / 2) * 2.8;
+    return `<path d="M${fmt(j[0], 3)} ${j[1]} C${fmt(j[0], 3)} ${j[1] + 10} ${fmt(exitX, 3)} ${sy - 12} ${fmt(exitX, 3)} ${PANEL_H + 13}" fill="none" stroke="var(${i % 2 ? "--cable-b" : "--cable-a"})" stroke-width="2.4" stroke-linecap="round"/>`;
+  });
+  // The clip, seen from above, on the screw line.
+  const W = p.width;
+  const clip = `<g transform="translate(${fmt(cx0, 3)} ${fmt(sy - W / 2, 3)})">` +
+    `<rect x="0" y="0" width="${fmt(g.L, 3)}" height="${fmt(W, 3)}" fill="var(--pla)" rx=".4"/>` +
+    g.sites.map(s => `<circle cx="${fmt(s.x, 3)}" cy="${fmt(W / 2, 3)}" r="${fmt(s.rev ? p.hole_diameter / 2 : 2.5, 3)}" fill="${s.rev ? "var(--sheet)" : "var(--rail)"}"/>` +
+      (s.rev ? "" : `<path d="M${fmt(s.x - 1.4, 3)} ${fmt(W / 2, 3)}h2.8M${fmt(s.x, 3)} ${fmt(W / 2 - 1.4, 3)}v2.8" stroke="var(--alu)" stroke-width=".5" opacity=".7"/>`)).join("") +
+    g.bendTangents.map(bx => `<line x1="${fmt(bx, 3)}" x2="${fmt(bx, 3)}" y1="0" y2="${fmt(W, 3)}" stroke="var(--pla-edge)" stroke-width=".4"/>`).join("") +
+    `</g>`;
+  const rails = [-9, PANEL_H].map(y => `<rect x="-12" y="${y}" width="${fmt(total + 24, 3)}" height="9" fill="var(--rail)"/><line x1="-12" x2="${fmt(total + 12, 3)}" y1="${y + 4.5}" y2="${y + 4.5}" stroke="var(--rail-deep)" stroke-width=".6"/>`).join("");
+  const svg = document.getElementById("case-svg");
+  const lx0 = cx0, lx1 = cx0 + g.L;
+  svg.setAttribute("viewBox", `-12 -9 ${fmt(total + 24, 3)} ${PANEL_H + 18 + 30}`);
+  svg.innerHTML = rails + parts.join("") + cables.join("") + clip +
+    `<g><line x1="${fmt(lx0, 3)}" x2="${fmt(lx1, 3)}" y1="${PANEL_H + 20}" y2="${PANEL_H + 20}" stroke="var(--ink)" stroke-width=".6"/>` +
+    `<line x1="${fmt(lx0, 3)}" x2="${fmt(lx0, 3)}" y1="${PANEL_H + 17}" y2="${PANEL_H + 23}" stroke="var(--ink)" stroke-width=".6"/><line x1="${fmt(lx1, 3)}" x2="${fmt(lx1, 3)}" y1="${PANEL_H + 17}" y2="${PANEL_H + 23}" stroke="var(--ink)" stroke-width=".6"/>` +
+    `<text x="${fmt((lx0 + lx1) / 2, 3)}" y="${PANEL_H + 31}" text-anchor="middle" style="font: 600 7px 'Barlow Condensed', sans-serif" fill="var(--ink)">${g.bridge ? `your bridge, ${p.hp} HP` : "your hook"}</text></g>`;
+  document.getElementById("case-caption").textContent = g.bridge
+    ? `Shown at true size on a ${ROW_HP} HP stretch of case. The feet replace the bottom rail screws of two modules ${p.hp} HP apart, and the cables run out under the crown.`
+    : `Shown at true size on a ${ROW_HP} HP stretch of case. The hook replaces one module's bottom rail screw, and the cables tuck in under its tip.`;
+  const dial = document.getElementById("hp-dial");
+  dial.classList.toggle("hook", !g.bridge);
+  dial.querySelectorAll("[data-clip]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.clip === p.clip)));
+  document.getElementById("hp-big").textContent = g.bridge ? p.hp : "1";
+  document.getElementById("hp-unit").textContent = g.bridge ? "HP" : "screw";
+  document.getElementById("hp-mm").innerHTML = g.bridge
+    ? `<strong>${fmt(g.span)} mm</strong><br>between holes`
+    : `<strong>${fmt(g.outlineLen)} mm</strong><br>long`;
+  const range = document.getElementById("hp-range");
+  range.value = p.hp;
+  document.getElementById("hp-dec").disabled = p.hp <= 8;
+  document.getElementById("hp-inc").disabled = p.hp >= 24;
+}
+
+// ---------------------------------------------------------------- controls
+function buildControls() {
+  const form = document.getElementById("controls");
+  const html = [];
+  let open = false;
+  for (const p of PARAMS) {
+    if (p.group) {
+      if (open) html.push("</fieldset>");
+      html.push(`<fieldset class="group"><legend>${esc(p.group)}</legend><p class="group-intro">${esc(p.intro)}</p>`);
+      open = true; continue;
+    }
+    const id = "p-" + p.key;
+    const name = `<span class="pname">${p.key}</span>`;
+    let ctl = "";
+    if (p.type === "bool") {
+      html.push(`<div class="param" data-key="${p.key}" data-hl="${p.hl}"><label for="${id}">${esc(p.label)}${name}</label>` +
+        `<span class="val"><span class="switch"><input type="checkbox" id="${id}" data-key="${p.key}"><span></span></span></span>` +
+        `<p class="help" id="${id}-help"></p></div>`);
+      continue;
+    }
+    if (p.type === "enum") {
+      const opts = p.options.map(o => `<label><input type="radio" name="${p.key}" value="${esc(o)}" data-key="${p.key}">${esc(cap(o))}</label>`).join("");
+      html.push(`<div class="param" role="group" aria-labelledby="${id}-l" data-key="${p.key}" data-hl="${p.hl}"><span class="plabel" id="${id}-l">${esc(p.label)}${name}</span><span></span>` +
+        `<div class="seg wide">${opts}</div><p class="help" id="${id}-help"></p></div>`);
+      continue;
+    }
+    ctl = `<span class="val"><input type="number" id="${id}" data-key="${p.key}" min="${p.min}" max="${p.max}" step="${p.step}" aria-describedby="${id}-help"><span class="unit">${esc(p.unit || "")}</span></span>`;
+    const range = p.noRange ? "" : `<input type="range" class="wide" data-key="${p.key}" min="${p.min}" max="${p.max}" step="${p.step}" aria-label="${esc(p.label)}" tabindex="-1">`;
+    html.push(`<div class="param" data-key="${p.key}" data-hl="${p.hl}"><label for="${id}">${esc(p.label)}${name}</label>${ctl}${range}<p class="help" id="${id}-help"></p></div>`);
+  }
+  if (open) html.push("</fieldset>");
+  html.push(`<div class="reset-row"><p id="changed-count"></p><button class="btn small" type="button" id="reset">Reset to defaults</button></div>`);
+  form.innerHTML = html.join("");
+
+  form.addEventListener("input", e => {
+    const key = e.target.dataset.key; if (!key) return;
+    const p = P_BY[key];
+    let v;
+    if (p.type === "bool") v = e.target.checked;
+    else if (p.type === "enum") v = e.target.value;
+    else {
+      if (e.target.value === "") return;
+      v = Number(e.target.value);
+      if (!Number.isFinite(v)) return;
+      if (p.type === "int") v = Math.round(v);
+    }
+    setParam(key, v, e.target);
+  });
+  form.addEventListener("change", e => {
+    const key = e.target.dataset.key; if (!key) return;
+    const p = P_BY[key];
+    if (p.type === "num" || p.type === "int") {
+      let v = Number(e.target.value);
+      if (!Number.isFinite(v)) v = state[key];
+      v = Math.min(p.max, Math.max(p.min, v));
+      setParam(key, p.type === "int" ? Math.round(v) : v);
+    }
+  });
+  const sheet = document.getElementById("sheet");
+  const focusOn = el => { const row = el.closest && el.closest(".param"); sheet.dataset.focus = row ? row.dataset.hl : ""; if (!row) delete sheet.dataset.focus; };
+  form.addEventListener("pointerover", e => focusOn(e.target));
+  form.addEventListener("pointerleave", () => { const a = document.activeElement; if (a && form.contains(a)) focusOn(a); else delete sheet.dataset.focus; });
+  form.addEventListener("focusin", e => focusOn(e.target));
+  form.addEventListener("focusout", e => { if (!form.contains(e.relatedTarget)) delete sheet.dataset.focus; });
+  document.getElementById("reset").addEventListener("click", () => { state = { ...DEFAULTS }; update(); });
+}
+
+function syncControls(skip) {
+  for (const p of P_LIST) {
+    const v = state[p.key];
+    const row = document.querySelector(`.param[data-key="${p.key}"]`);
+    if (!row) continue;
+    const applies = p.when ? p.when(state) : true;
+    row.classList.toggle("na", !applies);
+    if (p.type === "bool") { const el = row.querySelector("input"); if (el !== skip) el.checked = v; }
+    else if (p.type === "enum") row.querySelectorAll("input").forEach(el => { el.checked = el.value === v; });
+    else row.querySelectorAll("input").forEach(el => { if (el !== skip) el.value = v; });
+    const help = row.querySelector(".help");
+    let text = p.type === "enum" ? p.optHelp[v] : p.help;
+    const changed = v !== p.def;
+    let extra = changed ? ` <span class="changed">Default: ${p.type === "bool" ? (p.def ? "on" : "off") : p.type === "enum" ? cap(p.def) : fmt(p.def) + (p.unit ? " " + p.unit : "")}.</span>` : "";
+    help.innerHTML = esc(text) + extra;
+  }
+  const n = P_LIST.filter(p => state[p.key] !== p.def).length;
+  document.getElementById("changed-count").textContent = n === 0 ? "All settings are at their defaults." : `${n} setting${n === 1 ? "" : "s"} changed from the defaults.`;
+}
+
+function setParam(key, v, source) {
+  state[key] = v;
+  update(source);
+}
+
+// ---------------------------------------------------------------- export
+function changedDefs() {
+  return P_LIST.filter(p => state[p.key] !== p.def).map(p => {
+    const v = state[p.key];
+    return { key: p.key, lit: p.type === "enum" ? `"${v}"` : p.type === "bool" ? String(v) : fmt(v, 4) };
+  });
+}
+// Settings that don't change the shape don't make a file "custom".
+const NAMING_SKIP = ["clip", "hp", "screw_reach", "panel_thickness", "rail_recess", "bed_x", "bed_y"];
+function isCustom() { return P_LIST.some(p => !NAMING_SKIP.includes(p.key) && state[p.key] !== p.def); }
+function outName() {
+  const base = isBridge(state) ? `eurorack_clip_bridge_${state.hp}hp` : "eurorack_clip_hook";
+  return `${base}${isCustom() ? "_custom" : ""}.stl`;
+}
+function presetName() {
+  const base = isBridge(state) ? `Bridge ${state.hp} HP` : "Hook";
+  return `${base}${isCustom() ? " custom" : ""}`;
+}
+function shq(s) { return /^[\w.=\/-]+$/.test(s) ? s : `'${s.replace(/'/g, `'\\''`)}'`; }
+function renderExport() {
+  const defs = changedDefs();
+  const parts = ["openscad"];
+  for (const d of defs) parts.push("-D " + shq(`${d.key}=${d.lit}`));
+  parts.push("-o " + shq(outName()), "eurorack_clip.scad");
+  document.getElementById("cmd").textContent = parts.join(" ");
+  document.getElementById("cmd-note").textContent = defs.length
+    ? "It only passes the settings you changed; everything else stays at the model's defaults."
+    : "Every setting is at its default, so the command has nothing extra to pass.";
+  document.getElementById("preset-name").textContent = presetName();
+  document.getElementById("cmd-preset").textContent =
+    `openscad -p eurorack_clip.json -P ${shq(presetName())} -o ${shq(outName())} eurorack_clip.scad`;
+  const g = geometry(state);
+  const build = document.getElementById("build");
+  build.disabled = g.errors.length > 0 || building;
+}
+
+function presetJSON() {
+  const set = {};
+  for (const p of P_LIST) {
+    const v = state[p.key];
+    set[p.key] = p.type === "bool" ? String(v) : p.type === "enum" ? v : fmt(v, 4);
+  }
+  return JSON.stringify({ parameterSets: { [presetName()]: set }, fileFormatVersion: "1" }, null, 4) + "\n";
+}
+function download(name, data, type) {
+  const url = URL.createObjectURL(new Blob([data], { type }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: name });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+// In-browser build: OpenSCAD compiled to WebAssembly, run in a worker so the
+// page stays responsive. The model is read from this folder.
+const WASM_URL = "https://cdn.jsdelivr.net/npm/openscad-wasm-prebuilt@1.2.0/dist/openscad.js";
+const WORKER_SRC = `
+import { createOpenSCAD } from "${WASM_URL}";
+self.onmessage = async (e) => {
+  const { scad, defs, flagSets } = e.data;
+  let log = [];
+  for (const flags of flagSets) {
+    log = [];
+    try {
+      const o = await createOpenSCAD({ print: s => log.push(s), printErr: s => log.push(s) });
+      const I = o.getInstance();
+      I.FS.mkdir("/m");
+      I.FS.writeFile("/m/eurorack_clip.scad", new Uint8Array(scad));
+      const args = ["/m/eurorack_clip.scad", ...flags];
+      for (const d of defs) args.push("-D", d);
+      args.push("-o", "/m/out.stl");
+      let rc;
+      try { rc = I.callMain(args); } catch (err) { rc = (err && typeof err.status === "number") ? err.status : 1; if (!(err && err.name === "ExitStatus")) log.push(String(err)); }
+      let out = null;
+      try { out = I.FS.readFile("/m/out.stl"); } catch (_) {}
+      if (rc === 0 && out && out.length > 0) { self.postMessage({ ok: true, stl: out.buffer, log, flags }, [out.buffer]); return; }
+    } catch (err) { log.push(String(err)); }
+  }
+  self.postMessage({ ok: false, log });
+};`;
+let building = false;
+async function buildSTL() {
+  const out = document.getElementById("build-out");
+  const btn = document.getElementById("build");
+  if (location.protocol === "file:") {
+    document.getElementById("serve-notice").hidden = false;
+    out.dataset.state = "error";
+    out.textContent = "Open the page over http to build here (see above), or use one of the other two ways.";
+    return;
+  }
+  building = true; btn.disabled = true; out.dataset.state = "";
+  out.textContent = "Loading the model and OpenSCAD…";
+  const t0 = performance.now();
+  const name = outName();
+  try {
+    const r = await fetch("eurorack_clip.scad");
+    if (!r.ok) throw new Error(`Couldn't read eurorack_clip.scad (${r.status}). Serve the page from the repo folder.`);
+    const scad = await r.arrayBuffer();
+    const worker = new Worker(URL.createObjectURL(new Blob([WORKER_SRC], { type: "text/javascript" })), { type: "module" });
+    const tick = setInterval(() => { out.textContent = `Building ${presetName()}… ${Math.round((performance.now() - t0) / 1000)} s`; }, 500);
+    const res = await new Promise((resolve, reject) => {
+      worker.onmessage = e => resolve(e.data);
+      worker.onerror = e => reject(new Error(e.message || "OpenSCAD couldn't start in this browser."));
+      worker.postMessage({
+        scad,
+        defs: changedDefs().map(d => `${d.key}=${d.lit}`),
+        flagSets: [["--enable=manifold"], []]
+      }, [scad]);
+    });
+    clearInterval(tick); worker.terminate();
+    const notes = res.log.filter(l => /WARNING|ERROR|Mounting/i.test(l));
+    if (!res.ok) {
+      out.dataset.state = "error";
+      out.innerHTML = `OpenSCAD stopped without making an STL. Use the command instead. Its output:<pre>${esc(res.log.slice(-20).join("\n") || "(no output)")}</pre>`;
+    } else {
+      download(name, res.stl, "model/stl");
+      const secs = ((performance.now() - t0) / 1000).toFixed(1);
+      out.dataset.state = "ok";
+      out.innerHTML = `Downloaded <b>${esc(name)}</b> (${Math.round(res.stl.byteLength / 1024)} KB, ${secs} s).` +
+        (notes.length ? `<pre>${esc(notes.join("\n"))}</pre>` : "");
+    }
+  } catch (err) {
+    out.dataset.state = "error";
+    out.textContent = `${err.message} You can still use the command below.`;
+  } finally {
+    building = false; renderExport();
+  }
+}
+
+// ---------------------------------------------------------------- URL state
+function toHash() {
+  const d = changedDefs();
+  const h = d.map(x => `${x.key}=${encodeURIComponent(x.lit.replace(/^"|"$/g, ""))}`).join("&");
+  history.replaceState(null, "", h ? "#" + h : location.pathname + location.search);
+}
+function fromHash() {
+  const s = { ...DEFAULTS };
+  for (const kv of location.hash.replace(/^#/, "").split("&")) {
+    if (!kv) continue;
+    const [k, raw] = kv.split("=");
+    const p = P_BY[k]; if (!p || raw === undefined) continue;
+    const v = decodeURIComponent(raw);
+    if (p.type === "bool") s[k] = v === "true";
+    else if (p.type === "enum") { if (p.options.includes(v)) s[k] = v; }
+    else { const n = Number(v); if (Number.isFinite(n)) s[k] = Math.min(p.max, Math.max(p.min, p.type === "int" ? Math.round(n) : n)); }
+  }
+  return s;
+}
+
+// ---------------------------------------------------------------- wiring
+function update(source) {
+  syncControls(source);
+  renderCase();
+  renderViews();
+  renderExport();
+  toHash();
+}
+
+function init() {
+  state = fromHash();
+  buildControls();
+  const range = document.getElementById("hp-range");
+  range.addEventListener("input", () => setParam("hp", Number(range.value)));
+  document.getElementById("hp-dec").addEventListener("click", () => setParam("hp", Math.max(8, state.hp - 1)));
+  document.getElementById("hp-inc").addEventListener("click", () => setParam("hp", Math.min(24, state.hp + 1)));
+  document.querySelectorAll("[data-clip]").forEach(b => b.addEventListener("click", () => setParam("clip", b.dataset.clip)));
+  document.getElementById("build").addEventListener("click", buildSTL);
+  document.getElementById("dl-preset").addEventListener("click", () => download("eurorack_clip.json", presetJSON(), "application/json"));
+  document.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", async () => {
+    const text = document.getElementById(b.dataset.copy).textContent;
+    try { await navigator.clipboard.writeText(text); b.textContent = "Copied"; }
+    catch (_) { b.textContent = "Select and copy"; }
+    setTimeout(() => { b.textContent = "Copy"; }, 1600);
+  }));
+  if (location.protocol === "file:") document.getElementById("serve-notice").hidden = false;
+  window.addEventListener("hashchange", () => { state = fromHash(); update(); });
+  let raf = 0;
+  new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(renderViews); }).observe(document.getElementById("views"));
+  update();
+  if (document.fonts) document.fonts.ready.then(() => renderViews());
+}
+init();
+</script>
+</body>
+</html>
