@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install OpenSCAD ${{ env.OPENSCAD_VERSION }}
         run: |
@@ -70,7 +70,7 @@ jobs:
 
       - name: Upload renders on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: rendered-stl
           path: ${{ runner.temp }}/out/
