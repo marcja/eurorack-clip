@@ -2,6 +2,8 @@
 
 [![Check model](https://github.com/marcja/eurorack-clip/actions/workflows/check.yml/badge.svg)](https://github.com/marcja/eurorack-clip/actions/workflows/check.yml)
 
+![Four bridge clips and a hook, rendered from the model in cream PETG on a dark background](media/social/social-preview.png)
+
 3D-printable clips that hold patch cables against your Eurorack panels. They screw down with the rail screws you already have, on top of a module's panel. A single parametric OpenSCAD file makes both kinds:
 
 - **Bridge:** a flat-topped arch that mounts two ways. On its ends, a screw goes through each foot and the cables run under the crown. Reversed, it sits crown-down on one screw through its middle and the cables run under both wings.
