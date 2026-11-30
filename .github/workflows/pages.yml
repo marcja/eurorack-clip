@@ -1,0 +1,44 @@
+# Publishes the configurator to GitHub Pages (https://marcja.github.io/eurorack-clip/).
+# The site is web/ with its symlink into src/ resolved, so it holds index.html
+# and eurorack_clip.scad side by side, which is what the page fetches.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths: [web/**, src/**, .github/workflows/pages.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Assemble site
+        run: |
+          mkdir _site
+          cp -RL web/. _site/
+          ls -lR _site
+
+      - uses: actions/configure-pages@v6
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+      - id: deploy
+        uses: actions/deploy-pages@v5

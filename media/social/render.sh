@@ -1,12 +1,12 @@
 #!/bin/zsh
-# Renders the GitHub social preview card to .github/social/social-preview.png.
+# Renders the GitHub social preview card to media/social/social-preview.png.
 # Upload it by hand afterwards (Settings -> General -> Social preview); GitHub
 # has no API for it.
 #
 # Needs: openscad (the snapshot cask CI pins), Google Chrome, python3, and
 # macOS sips for the downscale. Run from anywhere:
-#   .github/social/render.sh                 # the card
-#   .github/social/render.sh "cd=300&el=20"  # try other camera/light values (see D in scene.html)
+#   media/social/render.sh                 # the card
+#   media/social/render.sh "cd=300&el=20"  # try other camera/light values (see D in scene.html)
 #
 # The clips are set here as clip:HP; the scene lays them out in this order,
 # first nearest the camera.
@@ -23,7 +23,7 @@ trap 'kill ${server:-} 2>/dev/null; rm -rf "$work"' EXIT
 i=0
 for spec in $CLIPS; do
   clip=${spec%%:*} hp=${spec#*:}
-  openscad -D "clip=\"$clip\"" -D hp=$hp -o "$work/c$i.stl" "$repo/eurorack_clip.scad" 2>/dev/null
+  openscad -D "clip=\"$clip\"" -D hp=$hp -o "$work/c$i.stl" "$repo/src/eurorack_clip.scad" 2>/dev/null
   i=$((i + 1))
 done
 cp "$here/scene.html" "$work/"

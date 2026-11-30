@@ -19,7 +19,7 @@ concurrency:
 env:
   OPENSCAD_VERSION: 2026.10.11
   OPENSCAD_SHA256: 35b7248e033563cbb6dc0dbe562ef37deeca13bc98de27f64ec9126f13ecad0c
-  # clip:HP pairs; the STL is stl/eurorack_clip_<clip>_<HP>hp.stl
+  # clip:HP pairs; the STL is dist/stl/eurorack_clip_<clip>_<HP>hp.stl
   CLIPS: "bridge:8 bridge:10 bridge:12 bridge:16 hook:8"
 
 jobs:
@@ -53,8 +53,8 @@ jobs:
             clip=${spec%%:*} hp=${spec#*:}
             name="eurorack_clip_${clip}_${hp}hp.stl"
             $OPENSCAD --hardwarnings --backend=manifold -D "clip=\"$clip\"" -D hp=$hp \
-              -o "$RUNNER_TEMP/out/$name" eurorack_clip.scad
-            python3 .github/scripts/compare_stl.py "stl/$name" "$RUNNER_TEMP/out/$name" || status=1
+              -o "$RUNNER_TEMP/out/$name" src/eurorack_clip.scad
+            python3 tools/compare_stl.py "dist/stl/$name" "$RUNNER_TEMP/out/$name" || status=1
           done
           if [ $status -ne 0 ]; then
             echo "::error::Shipped STLs are stale. Regenerate them (see CLAUDE.md) and commit."
@@ -63,7 +63,7 @@ jobs:
 
       - name: Too-short bridge is rejected
         run: |
-          if $OPENSCAD -D hp=7 -o "$RUNNER_TEMP/out/7.stl" eurorack_clip.scad 2> err.txt; then
+          if $OPENSCAD -D hp=7 -o "$RUNNER_TEMP/out/7.stl" src/eurorack_clip.scad 2> err.txt; then
             echo "::error::a 7 HP bridge rendered; the minimum-HP assertion should have failed"; exit 1
           fi
           grep -q "leaves no room on the crown" err.txt

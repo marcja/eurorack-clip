@@ -1,16 +1,18 @@
 <!doctype html>
 <!--
-#: Title        : configurator.html
+#: Title        : web/index.html (the configurator)
 #: Author       : "Marc Jacobs" <github@marcja.com>
 #: Description  : Explains eurorack_clip.scad, lets you set its parameters with a
 #:                live drawing, and exports the STL (command, Customizer preset, or
 #:                an in-browser OpenSCAD build).
 #: Belongs here : Page copy, the parameter list shown to users, and a JS mirror of
 #:                the model's layout rules for the preview drawing.
-#: Not here     : Geometry itself. The .scad is the source of truth; if you change a
+#: Not here     : Geometry itself. src/eurorack_clip.scad is the source of truth; if you change a
 #:                parameter or rule there, update PARAMS / geometry() here to match.
-#: Loaded by    : A browser. Open directly for preview and commands; serve the repo
-#:                over http (python3 -m http.server) to build STLs in the page.
+#: Loaded by    : A browser, as the GitHub Pages root (.github/workflows/pages.yml).
+#:                Open directly for preview and commands; serve web/ over http
+#:                (python3 -m http.server -d web) to build STLs in the page.
+#:                web/eurorack_clip.scad is a symlink into src/.
 -->
 <html lang="en">
 <head>
@@ -458,7 +460,7 @@ footer { padding: 20px 0 32px; border-top: 1px solid var(--line); color: var(--i
           <p class="why">This runs OpenSCAD in your browser. The first build downloads about 11 MB; after that a clip takes a few seconds.</p>
         </div>
         <div>
-          <p class="notice" id="serve-notice" hidden>Your browser won't let a page opened from disk read the model file. In the repo folder, run <code>python3 -m http.server</code>, then open <a href="http://localhost:8000/configurator.html">localhost:8000/configurator.html</a>. Your settings move with the link.</p>
+          <p class="notice" id="serve-notice" hidden>Your browser won't let a page opened from disk read the model file. In the repo folder, run <code>python3 -m http.server -d web</code>, then open <a href="http://localhost:8000/">localhost:8000</a>. Your settings move with the link.</p>
           <button class="btn primary" type="button" id="build">Build and download STL</button>
           <div class="build-out" id="build-out" aria-live="polite"></div>
         </div>
@@ -1225,7 +1227,7 @@ async function buildSTL() {
   const name = outName();
   try {
     const r = await fetch("eurorack_clip.scad");
-    if (!r.ok) throw new Error(`Couldn't read eurorack_clip.scad (${r.status}). Serve the page from the repo folder.`);
+    if (!r.ok) throw new Error(`Couldn't read eurorack_clip.scad (${r.status}). Serve the page from the repo's web/ folder.`);
     const scad = await r.arrayBuffer();
     const worker = new Worker(URL.createObjectURL(new Blob([WORKER_SRC], { type: "text/javascript" })), { type: "module" });
     const tick = setInterval(() => { out.textContent = `Building ${presetName()}… ${Math.round((performance.now() - t0) / 1000)} s`; }, 500);

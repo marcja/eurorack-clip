@@ -11,7 +11,7 @@ It's tuned for a Bambu Lab X2D printing Bambu PETG Basic, but any printer will d
 
 ## Just want to print one?
 
-Download a ready-made file from the [latest release](https://github.com/marcja/eurorack-clip/releases/latest), or grab it from [`stl/`](stl/):
+Download a ready-made file from the [latest release](https://github.com/marcja/eurorack-clip/releases/latest), or grab it from [`dist/stl/`](dist/stl/):
 
 | File | Clip |
 |---|---|
@@ -29,17 +29,17 @@ To fit a bridge on its ends, find two module rail screws the right number of HP 
 
 The easiest way is the **[online configurator](https://marcja.github.io/eurorack-clip/)**. It shows what each setting does on a live drawing, a 3D view you can turn, and a true-size case view, builds the STL right in your browser, and gives you the exact command or Customizer preset for your clip.
 
-The same page is in the repo as [`configurator.html`](configurator.html). To build STLs from a local copy, serve the folder first (`python3 -m http.server`, then open `localhost:8000/configurator.html`).
+The same page is in the repo as [`web/index.html`](web/index.html). To build STLs from a local copy, serve it first (`python3 -m http.server -d web`, then open `localhost:8000`).
 
 Otherwise, you need a recent [OpenSCAD](https://openscad.org) development snapshot. On a Mac, run `brew install --cask openscad@snapshot`. On Windows or Linux, get a snapshot from the [downloads page](https://openscad.org/downloads.html#snapshots). The older 2021.01 release (what plain `brew install openscad` gives you) has no Manifold backend, so it's much slower, and the shipped files weren't made with it.
 
-**With the GUI:** open `eurorack_clip.scad` and use **Window → Customizer**. Set `clip` and `hp`, press F6 to render, then F7 to export the STL.
+**With the GUI:** open [`src/eurorack_clip.scad`](src/eurorack_clip.scad) and use **Window → Customizer**. Set `clip` and `hp`, press F6 to render, then F7 to export the STL.
 
 **From the command line:**
 
 ```sh
-openscad -D hp=16 -o stl/eurorack_clip_bridge_16hp.stl eurorack_clip.scad
-openscad -D 'clip="hook"' -D hp=10 -o stl/eurorack_clip_hook_10hp.stl eurorack_clip.scad
+openscad -D hp=16 -o eurorack_clip_bridge_16hp.stl src/eurorack_clip.scad
+openscad -D 'clip="hook"' -D hp=10 -o eurorack_clip_hook_10hp.stl src/eurorack_clip.scad
 ```
 
 If a combination doesn't work (a span too short for the crown, a seat too wide for the strip, and so on), OpenSCAD stops with an error that says what to change. The console also reports how much of the screw is left to reach the rail thread.
@@ -144,6 +144,16 @@ In Bambu Studio, start from **0.12 mm High Quality @BBL X2D** and the stock **Ba
 - **The 12 HP bridge** had a little spaghetti in its first few layers on the test print, then recovered and only needed cleaning up. The cause isn't known; watch the first layers on long bridges.
 - **Hole tops** come out a little rough, because they're bridged. They still take the screw.
 - **Check the fit first:** print one 8 HP bridge and try it on your case before printing a set.
+
+## What's in the repo
+
+| Folder | What it holds |
+|---|---|
+| [`src/`](src/) | The model, `eurorack_clip.scad` |
+| [`web/`](web/) | The configurator, published to GitHub Pages |
+| [`dist/`](dist/) | Files generated from the model: the shipped STLs. Don't edit them by hand |
+| [`tools/`](tools/) | Scripts that check `dist/` |
+| [`media/`](media/) | Render script and image for the GitHub social card |
 
 ## Problems or ideas?
 

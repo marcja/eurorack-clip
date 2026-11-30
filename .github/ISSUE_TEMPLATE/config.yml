@@ -2,7 +2,7 @@ blank_issues_enabled: false
 contact_links:
   - name: Online configurator
     url: https://marcja.github.io/eurorack-clip/
-    about: Make a clip in a size or style that isn't in stl/, right in your browser.
+    about: Make a clip in a size or style that isn't in dist/stl/, right in your browser.
   - name: Printing tips
     url: https://github.com/marcja/eurorack-clip#printing-tips
     about: The slicer settings the test prints used, and what to watch for.
